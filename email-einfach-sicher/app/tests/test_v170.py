@@ -649,9 +649,14 @@ def test_stored_passwords_never_go_to_changed_server(admin):
                                                    "smtp_password": "SmtpGeheim!1"})
     assert "im Klartext" in r.text and settings.get("smtp_security") == "starttls"
     r = post(admin, "/admin/settings/mail", base | {"smtp_host": "relay.firma.test", "smtp_port": "25",
-                                                   "smtp_security": "none", "smtp_user": "",
-                                                   "smtp_password": "egal-wird-neu-gesetzt"})
-    assert "Einstellungen gespeichert" in r.text and settings.get("smtp_security") == "none"
+                                                   "smtp_security": "none", "smtp_user": ""})
+    # 1.7.1: Server ohne Anmeldung braucht kein Passwort; das alte Passwort wird gelöscht
+    assert "Einstellungen gespeichert" in r.text and settings.get("smtp_security") == "none", \
+        re.findall(r'flash [a-z]+">([^<]*)', r.text)
+    assert settings.get("smtp_host") == "relay.firma.test" and not settings.get("smtp_password")
+    # Zurück zu einem Postfach mit Anmeldung: mit neuem Passwort, verschlüsselt
+    r = post(admin, "/admin/settings/mail", base | {"smtp_password": "SmtpGeheim!3"})
+    assert "Einstellungen gespeichert" in r.text and settings.get("smtp_password") == "SmtpGeheim!3"
     # Microsoft 365
     g = {"mail_backend": "graph", "graph_tenant_id": "tenant-a", "graph_client_id": "client-a", "ews_verify_tls": "1"}
     r = post(admin, "/admin/settings/mail", g | {"graph_client_secret": "GraphGeheim"})

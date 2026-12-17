@@ -8,6 +8,15 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 1.7.1 – 2026-12-17
+------------------------------------------------------------------------------
+Korrektur
+  * SMTP-Server ohne Anmeldung (Benutzername leer, z. B. ein Relais im eigenen Netz):
+    Beim Umstellen wird kein Passwort mehr verlangt. Ein zuvor gespeichertes Passwort
+    wird dabei gelöscht, damit es nie an den neuen Server gelangt.
+  * Anleitungen und Versionsangaben auf 1.7.1 aktualisiert.
+
+
 Version 1.7.0 – 2026-12-17
 ------------------------------------------------------------------------------
 Erste Veröffentlichung auf GitHub.
@@ -50,6 +59,15 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 1.7.1 – 2026-12-17
+------------------------------------------------------------------------------
+Fix
+  * SMTP server without authentication (user name empty, e.g. a relay in your own
+    network): switching to it no longer asks for a password. A previously stored
+    password is deleted so that it can never reach the new server.
+  * Manuals and version information updated to 1.7.1.
+
 
 Version 1.7.0 – 2026-12-17
 ------------------------------------------------------------------------------
