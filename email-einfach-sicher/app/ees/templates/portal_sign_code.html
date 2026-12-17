@@ -1,0 +1,22 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ T('sign_code_title') }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="portal-head"><h1>{{ T('sign_heading', sender=req.owner_name) }}</h1>
+    <div class="muted small">{{ req.owner_email }}</div></div>
+  <p><strong>{{ req.title }}</strong></p>
+  {% if locked %}
+    <div class="flash error">{{ T('locked') }}</div>
+  {% else %}
+    <p>🔒 {{ T('sign_code_hint') }}</p>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="/s/{{ tok }}/code">{% include "_csrf.html" %}
+      <label for="code">{{ T('sign_code_title') }}</label>
+      <input type="text" id="code" name="code" required autofocus autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="actions"><button class="btn big">{{ T('open') }}</button></div>
+    </form>
+  {% endif %}
+  {% if req.status == 'signed' %}<p class="small muted">{{ T('sign_copy_until', date=(req.signed_at + 30 * 86400)|date(lang)) }}</p>
+  {% else %}<p class="small muted">{{ T('sign_until', date=req.expires_at|date(lang)) }}</p>{% endif %}
+</div>
+{% endblock %}

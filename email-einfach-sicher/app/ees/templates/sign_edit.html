@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Unterschrift anfordern{% endblock %}
+{% block head %}<script src="/static/js/sign.js?v={{ version }}" defer></script>{% endblock %}
+{% block content %}
+<div class="topline"><h1>Unterschrift anfordern</h1><a class="btn sec" href="/sign">← Unterschriften</a></div>
+<form method="post" action="/sign/{{ req.id }}/send" class="signedit" data-signedit>{% include "_csrf.html" %}
+<div class="grid g2 signgrid">
+  <div class="card">
+    <h2>1. Wer soll unterschreiben?</h2>
+    <label for="title">Bezeichnung des Dokuments</label>
+    <input type="text" id="title" name="title" value="{{ req.title }}" maxlength="200" required>
+    {% if contacts %}
+    <label for="pick">Aus dem Adressbuch übernehmen</label>
+    <select id="pick" data-signpick><option value="">– Kontakt wählen –</option>
+      {% for c in contacts %}<option value="{{ c.email }}" data-name="{{ c.name }}">{{ c.name ~ ' – ' if c.name }}{{ c.email }}</option>{% endfor %}</select>
+    {% endif %}
+    <div class="grid g2">
+      <div><label for="sname">Name</label><input type="text" id="sname" name="signer_name" maxlength="200" required autocomplete="off"></div>
+      <div><label for="semail">E-Mail-Adresse</label><input type="email" id="semail" name="signer_email" required autocomplete="off"></div>
+    </div>
+    <label for="msg">Nachricht (optional)</label>
+    <textarea id="msg" name="message" rows="3" placeholder="z. B. Bitte unterschreiben Sie die Vereinbarung bis Freitag."></textarea>
+    <div class="grid g2">
+      <div><label for="exp">Gültig für (Tage)</label><input type="number" id="exp" name="expiry_days" value="{{ s.default_expiry_days }}" min="1" max="{{ s_max }}"></div>
+      <div><label for="lang">Sprache</label><select id="lang" name="lang">{% for k, v in LANGS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Art der Unterschrift</label>
+    <div class="modes" data-switch="level">
+      <label class="mode"><input type="radio" name="level" value="simple" checked>
+        <strong>Einfache elektronische Signatur</strong><span class="small muted">wie bisher – Link genügt, Zugangscode optional</span></label>
+      <label class="mode"><input type="radio" name="level" value="fes">
+        <strong>Fortgeschrittene elektronische Signatur (FES)</strong><span class="small muted">Zugangscode Pflicht, digitale Signatur mit Zertifikat</span></label>
+    </div>
+    <label for="pw"><span data-show-level="simple">Zugangscode (optional)</span><span data-show-level="fes">Zugangscode (Pflicht, mindestens 6 Zeichen)</span></label>
+    <div class="pwbox"><input type="text" id="pw" name="password" autocomplete="off" placeholder="leer = nur der Link genügt" maxlength="100">
+      <button type="button" class="btn sec" data-pwgen="pw">Generieren</button></div>
+    <div class="hint" data-show-level="simple">Für vertrauliche Dokumente: Die Person braucht zusätzlich diesen Code, den Sie ihr auf anderem Weg mitteilen
+      (z. B. telefonisch). So kann niemand unterschreiben, der nur die Mail abgefangen hat.</div>
+    <div class="hint" data-show-level="fes"><strong>Teilen Sie den Code der Person telefonisch mit</strong> (nicht per Mail).
+      Link und Code bilden zusammen die Zwei-Faktor-Identifizierung. Beim Unterschreiben wird ein Zertifikat auf den oben
+      eingetragenen Namen und die Mailadresse ausgestellt und das PDF digital signiert (PAdES mit Zeitstempel).
+      Achten Sie deshalb auf die korrekte Schreibweise des Namens.</div>
+  </div>
+  <div class="card">
+    <h2>2. Wo soll die Unterschrift hin?</h2>
+    <label class="inline"><input type="radio" name="where" value="sheet" checked data-where> Auf einem Unterschriftenblatt am Ende</label>
+    <label class="inline"><input type="radio" name="where" value="place" data-where> An einer bestimmten Stelle im Dokument</label>
+    <p class="hint" data-placehint>Tippen Sie unten auf die Stelle, an der die Unterschrift stehen soll (die linke obere Ecke des
+      Kästchens) – am besten auf eine freie Fläche, z. B. über der Unterschriftslinie. Sie können die Stelle jederzeit ändern.</p>
+    <label class="inline sizesel" data-sizesel hidden>Größe <select data-sigsize>
+      <option value="0.25">klein</option><option value="0.32" selected>mittel</option><option value="0.42">groß</option></select></label>
+    <input type="hidden" name="placement" value="" data-placement>
+    <div class="actions"><button class="btn big">✍ Anfrage senden</button></div>
+    <p class="small muted">{{ req.pages }} Seite{{ 'n' if req.pages != 1 }} · <a href="/sign/{{ req.id }}/original.pdf" target="_blank" rel="noopener">PDF ansehen</a></p>
+  </div>
+</div>
+<div class="signpages" data-signpages>
+  {% for w, h in sizes %}
+  <div class="signpage" data-page="{{ loop.index0 }}" style="aspect-ratio: {{ '%.2f'|format(w) }} / {{ '%.2f'|format(h) }}">
+    <img src="/sign/{{ req.id }}/page/{{ loop.index0 }}.png" alt="Seite {{ loop.index }}" loading="lazy" draggable="false">
+    <span class="pno">Seite {{ loop.index }}</span>
+  </div>
+  {% endfor %}
+</div>
+</form>
+<form method="post" action="/sign/{{ req.id }}/delete" class="actions" data-confirm="Entwurf verwerfen?">{% include "_csrf.html" %}<button class="btn sec">Entwurf verwerfen</button></form>
+{% endblock %}

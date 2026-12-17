@@ -1,0 +1,27 @@
+{% extends "center_base.html" %}
+{% block title %}Einrichtung – Zertifikat{% endblock %}
+{% block boxclass %}wide{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+  <h1>Adresse gespeichert</h1>
+  {% if not written %}<div class="flash warn">Die Webserver-Konfiguration konnte nicht geschrieben werden (Entwicklungsmodus?).</div>{% endif %}
+  {% if dns %}<div class="flash {{ 'ok' if dns.ok else 'warn' }}">{{ dns.text }}</div>{% endif %}
+  {% if v.tls_mode == 'auto' %}
+  <p>Der Webserver beantragt jetzt das Zertifikat für <strong>{{ v.domain }}</strong>. Das dauert meist weniger als eine Minute.</p>
+  {% else %}
+  <p>Bitte stellen Sie sicher, dass Ihr Reverse-Proxy auf diesen Server weiterleitet.</p>
+  {% endif %}
+  <p>Klicken Sie danach auf <strong>Weiter</strong>. Die Einrichtung geht dann über die verschlüsselte Adresse weiter.</p>
+  <div class="actions"><a class="btn big" href="{{ target }}">Weiter zu {{ target }}</a></div>
+  <details>
+    <summary>Die Seite lässt sich nicht öffnen?</summary>
+    <ul>
+      <li>Prüfen Sie, ob der DNS-Eintrag von <code>{{ v.domain }}</code> auf die IP-Adresse dieses Servers zeigt.</li>
+      <li>Prüfen Sie, ob die Ports aus dem Internet erreichbar sind (für das Zertifikat: öffentlicher Port 80 oder 443).</li>
+      <li>Warten Sie zwei Minuten und versuchen Sie es erneut. Let's Encrypt wiederholt die Prüfung automatisch.</li>
+      {% if host %}<li>Sie können jederzeit über <code>http://{{ host }}{{ host_port }}/setup?step=server</code> zurückkehren und die Adresse ändern.</li>{% endif %}
+    </ul>
+  </details>
+</div>
+{% endblock %}

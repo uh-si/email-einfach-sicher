@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Serienbrief{% endblock %}
+{% block head %}<script src="/static/js/serial.js?v={{ version }}" defer></script>{% endblock %}
+{% block content %}
+<div class="topline"><h1>📬 Serienbrief</h1><a class="btn sec" href="/documents/{{ doc.id }}">← Zurück zum Brief</a></div>
+{% if form.error %}<div class="flash error">{{ form.error }}</div>{% endif %}
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar. Details unter <a href="/documents">Dokumente</a>.</div>{% endif %}
+<p class="muted serialintro">Aus „<strong>{{ doc.title }}</strong>“ wird für jeden ausgewählten Empfänger ein eigener Brief erstellt:
+  {% if doc.layout == 'letter' %}mit seiner Anschrift aus dem Adressbuch und{% else %}mit{% endif %} ausgefüllten Platzhaltern wie
+  {% for p in placeholders %}<code>{{ p }}</code>{{ ', ' if not loop.last }}{% endfor %}.</p>
+{% if not uses_fields %}<div class="flash warn">Der Brief enthält noch keine Empfänger-Platzhalter wie <code>{Anrede}</code> oder <code>{Name}</code> –
+  alle Briefe erhalten denselben Text{% if doc.layout == 'letter' %}, nur die Anschrift wechselt{% endif %}. Platzhalter fügen Sie im Editor über
+  „Einfügen → Platzhalter“ in der Seitenleiste ein, z. B. <code>{Anrede}</code> als erste Zeile.</div>{% endif %}
+
+<form method="post" action="/documents/{{ doc.id }}/serial" class="serialform" data-serial data-max="{{ max_recipients }}"
+      data-letter="{{ 1 if doc.layout == 'letter' else 0 }}">{% include "_csrf.html" %}
+<div class="card">
+  <h2>1. Empfänger auswählen <span class="muted small" data-selcount aria-live="polite"></span></h2>
+  {% if not contacts %}
+  <p>Ihr Adressbuch ist noch leer. <a href="/contacts">Kontakte anlegen oder importieren</a> (z. B. aus Outlook oder als vCard).</p>
+  {% else %}
+  <div class="serialtools">
+    <input type="search" data-serialsearch placeholder="Name, Firma, Ort oder E-Mail suchen" aria-label="Empfänger suchen">
+    <button type="button" class="btn sec small" data-selall>Alle angezeigten auswählen</button>
+    <button type="button" class="btn sec small" data-selnone>Auswahl aufheben</button>
+  </div>
+  <div class="tablewrap serialwrap"><table class="list serialtable">
+    <thead><tr><th class="cb"></th><th>Name</th><th>Postanschrift</th><th>E-Mail</th><th></th></tr></thead>
+    <tbody>
+    {% for c in contacts %}
+    <tr data-row data-addr="{{ 1 if c.has_address else 0 }}" data-mail="{{ 1 if c.email else 0 }}">
+      <td class="cb"><input type="checkbox" name="c" value="{{ c.id }}" id="c{{ c.id }}" {{ 'checked' if c.id in selected }}></td>
+      <td><label for="c{{ c.id }}"><strong>{{ c.label }}</strong>{% if c.company %}<br><span class="small muted">{{ c.company }}</span>{% endif %}</label></td>
+      <td class="small">{% if c.has_address %}{{ c.address }}{% else %}<span class="muted">– keine –</span>{% endif %}</td>
+      <td class="small">{{ c.email or '–' }}</td>
+      <td class="small"><a href="/documents/{{ doc.id }}/serial/preview?c={{ c.id }}" target="_blank" rel="noopener">Vorschau</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="hint">Postanschriften und Anreden pflegen Sie im <a href="/contacts">Adressbuch</a>. Höchstens {{ max_recipients }} Empfänger je Serienbrief.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>2. Was soll erstellt werden?</h2>
+  {% set mode = form.mode or 'print' %}
+  <fieldset class="choices">
+    <label class="inline"><input type="radio" name="mode" value="print" data-mode {{ 'checked' if mode == 'print' }}> 🖨 Ein PDF zum Drucken – alle Briefe hintereinander</label>
+    <div class="sub" data-for="print"><label class="inline"><input type="checkbox" name="duplex" value="1" {{ 'checked' if form.duplex == '1' }}> Für beidseitigen Druck: jeder Brief beginnt auf einer neuen Vorderseite</label></div>
+    <label class="inline"><input type="radio" name="mode" value="zip" data-mode {{ 'checked' if mode == 'zip' }}> 🗂 ZIP-Datei mit einem PDF je Empfänger</label>
+    <label class="inline"><input type="radio" name="mode" value="mail" data-mode {{ 'checked' if mode == 'mail' }}> ✉️ Jedem Empfänger seinen Brief per E-Mail senden</label>
+    <div class="sub" data-for="mail">
+      <label for="subj">Betreff der E-Mail</label>
+      <input type="text" id="subj" name="subject" maxlength="300" value="{{ form.subject or doc.meta.subject }}" placeholder="z. B. Einladung zur Mitgliederversammlung">
+      <label for="smsg">Nachricht (optional)</label>
+      <textarea id="smsg" name="message" rows="4" maxlength="5000" placeholder="{Anrede}&#10;&#10;anbei erhalten Sie unser Schreiben.">{{ form.message }}</textarea>
+      <div class="grid g2">
+        <div><label for="sexp">Download möglich für (Tage)</label><input type="number" id="sexp" name="expiry_days" min="1" max="{{ expiry_max }}" value="{{ form.expiry_days or expiry_default }}"></div>
+        <div><label for="slang">Sprache der E-Mail</label><select id="slang" name="lang">{% for k, v in LANGS.items() %}<option value="{{ k }}" {{ 'selected' if form.lang == k }}>{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <p class="hint">Betreff und Nachricht dürfen Platzhalter wie <code>{Anrede}</code> oder <code>{Name}</code> enthalten. Jeder Empfänger
+        erhält eine eigene Dateisendung mit seinem Brief als PDF; Sie finden sie anschließend unter „Gesendet“.</p>
+    </div>
+  </fieldset>
+  <p class="hint" data-skiphint></p>
+  <div class="actions"><button class="btn big" data-serialgo {{ 'disabled' if not contacts }}>📬 Serienbrief erstellen</button></div>
+</div>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "center_base.html" %}
+{% block title %}Anmelden{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Anmelden</h1>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/login">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="email">E-Mail-Adresse</label>
+    <input type="email" id="email" name="email" value="{{ email|default('') }}" required autofocus autocomplete="username">
+    <label for="password">Passwort</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+    <div class="actions"><button class="btn big">Anmelden</button></div>
+  </form>
+  <p class="small"><a href="/forgot">Passwort vergessen?</a></p>
+</div>
+{% endblock %}

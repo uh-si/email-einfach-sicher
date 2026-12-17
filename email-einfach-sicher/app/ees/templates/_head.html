@@ -1,0 +1,11 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/brand/favicon">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="{{ s.brand_color }}">
+<meta name="apple-mobile-web-app-title" content="{{ s.brand_name }}">
+{% if s.brand_favicon and not s.brand_favicon.endswith('.svg') %}<link rel="apple-touch-icon" href="/brand/favicon">{% endif %}
+<link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
+<style>:root{--brand:{{ s.brand_color }};--accent:{{ s.brand_accent }}}</style>

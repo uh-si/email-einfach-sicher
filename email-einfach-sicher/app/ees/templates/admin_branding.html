@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Branding{% endblock %}
+{% block content %}
+<h1>Branding</h1>
+<p class="muted">Gestalten Sie Weboberfläche, Empfängerportal und Mails im eigenen Erscheinungsbild.
+  Ohne hochgeladenes Logo wird automatisch ein Logo aus Weltkugel, Namen und Domain erzeugt.</p>
+<div class="grid g2">
+<div class="card">
+<form method="post" action="/admin/branding" enctype="multipart/form-data">{% include "_csrf.html" %}
+  <h2>Design</h2>
+  <div class="modes" style="grid-template-columns:repeat(2,1fr)" data-switch="ui_theme">
+    {% for key, title, text in [('modern','Modern','dunkle Seitenleiste'),('hell','Hell','helle Seitenleiste, runde Formen'),
+                                ('business','Business','Navigation oben, kompakt'),('dunkel','Dunkel','Dark Mode')] %}
+    <label class="mode"><input type="radio" name="ui_theme" value="{{ key }}" {{ 'checked' if v.ui_theme == key }}>
+      <strong>{{ title }}</strong><span class="small muted">{{ text }}</span></label>
+    {% endfor %}
+  </div>
+  <h2>Name & Texte</h2>
+  <div class="row">
+    <div><label>Produktname (im Logo)</label><input type="text" name="brand_name" value="{{ v.brand_name }}" maxlength="40"></div>
+    <div><label>Zusatz im Logo</label><input type="text" name="brand_domain" value="{{ v.brand_domain }}" maxlength="60" placeholder="{{ brand[1] or 'z. B. ihre-domain.de' }}"></div>
+  </div>
+  <div class="hint">Leer = wird aus der Server-Domain abgeleitet. Ergebnis aktuell: <strong>{{ brand[1] or '–' }}</strong></div>
+  <label>Untertitel</label><input type="text" name="brand_tagline" value="{{ v.brand_tagline }}" maxlength="120">
+  <label>Name der Familie, des Vereins oder der Firma</label><input type="text" name="org_name" value="{{ v.org_name }}">
+  <h2>Farben</h2>
+  <div class="row">
+    <div class="shrink"><label>Hauptfarbe</label><input type="color" name="brand_color" value="{{ v.brand_color }}"></div>
+    <div class="shrink"><label>Akzentfarbe</label><input type="color" name="brand_accent" value="{{ v.brand_accent }}"></div>
+    <div></div>
+  </div>
+  <h2>Logo & Favicon</h2>
+  <label>Eigenes Logo hochladen (PNG, JPG, SVG, WEBP, max. 2 MB)</label>
+  <input type="file" name="logo" accept=".png,.jpg,.jpeg,.svg,.webp">
+  {% if v.brand_logo %}<label class="inline"><input type="checkbox" name="remove_logo" value="1"> eigenes Logo entfernen (Standardlogo verwenden)</label>{% endif %}
+  <div class="hint">Empfohlen: breites Logo, ca. 400 × 100 Pixel, transparenter Hintergrund. PNG/JPG wird auch im Kopf der Mails angezeigt.</div>
+  <label>Eigenes Favicon (Browser-Tab-Symbol)</label>
+  <input type="file" name="favicon" accept=".png,.svg,.webp">
+  <div class="hint">Empfohlen: quadratisches PNG, 512 × 512 Pixel. Es erscheint auch als App-Symbol, wenn jemand die Seite auf dem Smartphone oder Tablet zum Home-Bildschirm hinzufügt.</div>
+  {% if v.brand_favicon %}<label class="inline"><input type="checkbox" name="remove_favicon" value="1"> eigenes Favicon entfernen</label>{% endif %}
+  <h2>Empfängerportal & Rechtliches</h2>
+  <label>Begrüßungstext im Portal (Deutsch)</label><textarea name="portal_welcome_de" rows="2">{{ v.portal_welcome_de }}</textarea>
+  <label>Begrüßungstext im Portal (Englisch)</label><textarea name="portal_welcome_en" rows="2">{{ v.portal_welcome_en }}</textarea>
+  <label>Fußzeile (Portal und Mails)</label><input type="text" name="footer_text" value="{{ v.footer_text }}" placeholder="z. B. Familie Muster · Musterstraße 1 · 12345 Musterstadt">
+  <div class="row"><div><label>Link Impressum</label><input type="url" name="imprint_url" value="{{ v.imprint_url }}"></div>
+    <div><label>Link Datenschutz</label><input type="url" name="privacy_url" value="{{ v.privacy_url }}"></div></div>
+  <label class="inline"><input type="checkbox" name="skip_legal" value="1" {{ 'checked' if v.skip_legal }}> Impressum/Datenschutz nicht benötigt (der Punkt in der Einrichtungs-Checkliste gilt dann als erledigt)</label>
+  <div class="hint">Begrüßungstexte und Fußzeile sind freiwillig – leere Felder werden im Portal einfach nicht angezeigt.</div>
+  <div class="actions"><button class="btn">Speichern</button></div>
+</form>
+</div>
+<div>
+  <div class="card"><h2>Vorschau Logo</h2>
+    <div style="padding:16px;background:#fff;border:1px solid var(--line);border-radius:8px"><img src="/brand/logo?x={{ range(1,99999)|random }}" alt="" style="max-width:100%;max-height:80px"></div>
+    <div style="padding:16px;background:#0f172a;border-radius:8px;margin-top:10px"><img src="/brand/logo?variant=light&x={{ range(1,99999)|random }}" alt="" style="max-width:100%;max-height:80px"></div>
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><img src="/brand/favicon?x={{ range(1,99999)|random }}" alt="" style="width:48px;height:48px"> <span class="muted small">Favicon</span></div>
+  </div>
+  <div class="card"><h2>Vorschau Mail</h2>
+    <div class="mailprev"><iframe src="/admin/branding/mail-preview" title="Vorschau einer Benachrichtigungsmail" loading="lazy"></iframe></div>
+    <p class="hint">So sieht eine Benachrichtigung beim Empfänger aus. Das Logo wird in die Mail eingebettet, damit es auch
+      Outlook ohne „Bilder herunterladen“ anzeigt.{% if v.brand_logo and v.brand_logo.rsplit('.', 1)[-1] in ('svg', 'webp') %}
+      Ihr Logo im Format {{ v.brand_logo.rsplit('.', 1)[-1]|upper }} können viele Mailprogramme nicht darstellen – in Mails erscheint
+      deshalb das Standardlogo. Für Mails ein PNG- oder JPG-Logo hochladen.{% endif %}</p>
+  </div>
+</div>
+</div>
+<div class="card" id="briefpapier">
+  <h2>Briefköpfe für Dokumente</h2>
+  <p class="muted small">Briefköpfe gestaltet jeder Benutzer selbst unter <a href="/documents/letterheads">Dokumente → Briefköpfe</a> –
+    beliebig viele, z. B. privat und geschäftlich. Als Administrator können Sie dort einen Briefkopf <strong>für alle Benutzer freigeben</strong>
+    (z. B. Ihren Firmen- oder Vereinsbriefkopf) und als <strong>Standard für alle</strong> festlegen. Solange kein Standard festgelegt ist,
+    erhalten Briefe das Logo von dieser Seite.</p>
+  <a class="btn sec" href="/documents/letterheads">🖋 Briefköpfe verwalten</a>
+</div>
+{% endblock %}

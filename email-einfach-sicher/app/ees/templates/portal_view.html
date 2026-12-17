@@ -1,0 +1,49 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ p.subject or T('files') }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="portal-head"><h1>{{ T('secure_from', sender=p.owner_name) if p.kind == 'secure' else T('files_from', sender=p.owner_name) }}</h1>
+    <div class="muted small">{{ p.owner_email }} · {{ T('valid_until') }}: {{ p.expires_at|date(lang) }}</div></div>
+  {% if sent %}<div class="flash ok">{{ T('reply_sent') }}</div>{% endif %}
+  {% set welcome = s['portal_welcome_' ~ lang] %}{% if welcome %}<p>{{ welcome }}</p>{% endif %}
+  {% if p.subject %}<p><strong>{{ T('subject') }}:</strong> {{ p.subject }}</p>{% endif %}
+  {% if body %}<div class="msgbox">{{ body }}</div>{% endif %}
+  {% if p.kind == 'secure' %}<p class="small muted" style="margin-top:10px">🔒 {{ T('secure_hint') }}</p>{% endif %}
+
+  {% if files %}
+  <h2>{{ T('files') }}</h2>
+  <ul class="filelist">
+    {% for f in files %}{% set used = counts.get(f.id, 0) %}
+    <li><span class="icon">📄</span><span class="n">{{ f.name }}<br><span class="small muted">{{ f.size|size }}
+      {% if p.max_downloads %} · {{ T('remaining', n=[p.max_downloads - used, 0]|max) }}{% endif %}</span></span>
+      {% if not p.max_downloads or used < p.max_downloads %}<a class="btn" href="/d/{{ tok }}/f/{{ f.id }}">⬇ {{ T('download') }}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if files|length > 1 %}<div class="actions"><a class="btn sec" href="/d/{{ tok }}/zip">📦 {{ T('download_all') }}</a></div>{% endif %}
+  {% endif %}
+
+  {% if p.encrypted or p.access_pw_hash %}
+  <form method="post" action="/d/{{ tok }}/logout" style="margin-top:16px">{% include "_csrf.html" %}<button class="btn sec small">{{ T('lock_session') }}</button></form>
+  {% endif %}
+</div>
+
+{% if replies %}
+<div class="card"><h2>{{ T('replies') }}</h2>
+  {% for rp in replies %}<div style="border-bottom:1px solid var(--line);padding:8px 0"><span class="small muted">{{ rp.ts|date(lang) }}</span>
+    {% if rp.body %}<div class="msgbox">{{ rp.body }}</div>{% endif %}
+    {% for f in rp.files %}<div class="small">📎 {{ f.name }} ({{ f.size|size }})</div>{% endfor %}</div>{% endfor %}
+</div>
+{% endif %}
+
+{% if p.allow_reply and p.encrypted %}
+<div class="card">
+  <h2>↩ {{ T('reply') }}</h2>
+  <form method="post" action="/d/{{ tok }}/reply">{% include "_csrf.html" %}
+    <label for="rb">{{ T('reply_text') }}</label><textarea id="rb" name="body" rows="6"></textarea>
+    <label>{{ T('reply_files') }}</label>
+    {% with endpoint="/d/" ~ tok ~ "/uploads", label=T('choose_files'), wait_text=T('upload_wait') %}{% include "_uploader.html" %}{% endwith %}
+    <div class="actions"><button class="btn" data-needs-uploads>🔒 {{ T('send') }}</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

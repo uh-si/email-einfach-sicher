@@ -1,0 +1,35 @@
+{% extends "center_base.html" %}
+{% block title %}Einrichtung – Administrator{% endblock %}
+{% block boxclass %}wide{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+  <h1>Schritt 2 von 3: Administrator anlegen</h1>
+  {% if not on_target and request.url.scheme != 'https' %}
+  <div class="flash warn">Sie sind noch über eine unverschlüsselte Verbindung verbunden.
+    Bitte öffnen Sie <a href="{{ base_url }}/setup">{{ base_url }}/setup</a>, bevor Sie ein Passwort eingeben.
+    <br><a href="/setup?step=server">Server-Adresse ändern</a></div>
+  {% endif %}
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/setup/admin">
+    {% include "_csrf.html" %}
+    <label for="code">Einrichtungscode</label>
+    <input type="text" id="code" name="setup_code" required autocomplete="off" class="mono">
+    <div class="row">
+      <div><label for="name">Ihr Name</label><input type="text" id="name" name="name" value="{{ name|default('') }}" required></div>
+      <div><label for="org">Name im Logo (optional: Familie, Verein oder Firma)</label><input type="text" id="org" name="org_name" value="{{ org_name|default('') }}"></div>
+    </div>
+    <label for="email">Ihre E-Mail-Adresse</label>
+    <input type="email" id="email" name="email" value="{{ email|default('') }}" required autocomplete="username">
+    <div class="hint">Mit dieser Adresse melden Sie sich an. Von dieser Adresse werden auch Ihre Mails versendet.
+      Bei Microsoft 365 muss es ein Postfach in Ihrem Mandanten sein.</div>
+    <div class="row">
+      <div><label for="pw">Passwort</label><input type="password" id="pw" name="password" required minlength="10" autocomplete="new-password"></div>
+      <div><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" name="password2" required autocomplete="new-password"></div>
+    </div>
+    <div class="hint">Mindestens 10 Zeichen, Groß- und Kleinbuchstaben sowie eine Ziffer.</div>
+    <div class="actions"><button class="btn big">Administrator anlegen</button></div>
+  </form>
+  <p class="small muted">Danach führt Sie eine Checkliste durch Schritt 3: Mailversand, Zwei-Faktor-Anmeldung und Branding.</p>
+</div>
+{% endblock %}

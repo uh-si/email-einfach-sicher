@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="{{ lang|default('de') }}">
+<head>{% include "_head.html" %}<title>{% block title %}{% endblock %} – {{ s.brand_name }}</title></head>
+<body class="theme-{{ s.ui_theme }}">
+<div class="center">
+  <div class="brandbar"><img src="/brand/logo?variant={{ 'light' if s.ui_theme == 'dunkel' else '' }}" alt="{{ s.brand_name }}">
+    {% if s.brand_tagline %}<div class="muted small">{{ s.brand_tagline }}</div>{% endif %}</div>
+  <div class="box {% block boxclass %}{% endblock %}">
+    {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.text }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </div>
+  <footer>
+    {% if s.org_name %}<span>{{ s.org_name }}</span>{% endif %}
+    {% if s.imprint_url %}<a href="{{ s.imprint_url }}" rel="noopener" target="_blank">{{ T('imprint') }}</a>{% endif %}
+    {% if s.privacy_url %}<a href="{{ s.privacy_url }}" rel="noopener" target="_blank">{{ T('privacy') }}</a>{% endif %}
+    {% if s.footer_text %}<div>{{ s.footer_text }}</div>{% endif %}
+  </footer>
+</div>
+<script src="/static/js/app.js?v={{ version }}"></script>
+</body>
+</html>

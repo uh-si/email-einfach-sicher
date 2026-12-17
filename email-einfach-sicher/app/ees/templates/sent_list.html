@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Gesendet{% endblock %}
+{% block content %}
+<h1>Gesendete Sendungen</h1>
+<form method="get" class="filterbar">
+  <input type="text" name="q" value="{{ q }}" placeholder="🔍 Suche nach Betreff, Empfänger, Datei" aria-label="Suche">
+  <label class="inline">Status:
+  <select name="status" data-autosubmit><option value="active" {{ 'selected' if status=='active' }}>aktiv</option>
+    <option value="expired" {{ 'selected' if status=='expired' }}>abgelaufen/gelöscht</option><option value="all" {{ 'selected' if status=='all' }}>alle</option></select></label>
+  {% if user.is_admin %}<label class="inline"><input type="checkbox" name="all" value="1" {{ 'checked' if all }} data-autosubmit> Sendungen aller Benutzer</label>{% endif %}
+  <button class="btn sec">Suchen</button>
+</form>
+{% if n_inactive %}
+<form method="post" action="/sent/purge" class="purgebar" data-confirm="{{ 'Den gelöschten bzw. abgelaufenen Eintrag' if n_inactive == 1 else n_inactive ~ ' gelöschte bzw. abgelaufene Einträge' }} endgültig entfernen? Damit verschwinden auch Empfänger und Protokoll (Nachweis des Abrufs).">{% include "_csrf.html" %}
+  <span class="small muted">{{ n_inactive }} {{ 'gelöschter bzw. abgelaufener Eintrag' if n_inactive == 1 else 'gelöschte bzw. abgelaufene Einträge' }}</span>
+  <button class="btn sec small">🗑 Gelöschte Einträge entfernen</button></form>
+{% endif %}
+<div class="tablewrap"><table class="list">
+  <tr><th>Art</th><th>Betreff / Empfänger</th><th>Dateien</th><th>Abgerufen</th><th>Erstellt</th><th>Verfügbar bis</th></tr>
+  {% for p in rows %}
+  <tr><td><span class="pill {{ p.kind }}">{{ 'Vertraulich' if p.kind == 'secure' else 'Dateien' }}</span></td>
+    <td><a href="/sent/{{ p.id }}"><strong>{{ p.subject or '(ohne Betreff)' }}</strong></a><div class="small muted">{{ p.rcpts }}{% if all %} · von {{ p.owner_name }}{% endif %}</div></td>
+    <td class="nowrap">{{ p.n_files }}{% if p.n_files %} · {{ p.total_size|size }}{% endif %}</td>
+    <td>{{ p.n_opened }} / {{ p.n_rcpt }}</td>
+    <td class="nowrap">{{ p.created_at|date }}</td>
+    <td class="nowrap">{% if p.status == 'active' %}{{ p.expires_at|date }}{% else %}<span class="pill">{{ 'gelöscht' if p.status == 'deleted' else 'abgelaufen' }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Keine Sendungen gefunden.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

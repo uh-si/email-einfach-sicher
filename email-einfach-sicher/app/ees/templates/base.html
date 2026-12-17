@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>{% include "_head.html" %}<title>{% block title %}{% endblock %} – {{ s.brand_name }}</title>{% block head %}{% endblock %}</head>
+<body class="theme-{{ s.ui_theme }}">
+<div class="app">
+  <aside class="side">
+    <a class="logo" href="/"><img src="/brand/logo?variant={{ 'light' if s.ui_theme != 'hell' else '' }}" alt="{{ s.brand_name }}"></a>
+    <button type="button" class="navtoggle" data-navtoggle aria-expanded="false" aria-controls="sidenav"><span class="bars" aria-hidden="true"></span> Menü</button>
+    <nav id="sidenav">
+      {% macro nl(href, label, icon, match=None) -%}
+        <a href="{{ href }}" class="{{ 'active' if (match or href) == path or (href != '/' and path.startswith(match or href)) }}"><span class="ic">{{ icon }}</span> {{ label }}</a>
+      {%- endmacro %}
+      {{ nl("/", "Übersicht", "🏠") }}
+      <div class="sep">Versenden</div>
+      <a href="/compose?mode=transfer" class="{{ 'active' if path == '/compose' and request.query_params.get('mode') != 'secure' }}"><span class="ic">📦</span> Dateien senden</a>
+      <a href="/compose?mode=secure" class="{{ 'active' if path == '/compose' and request.query_params.get('mode') == 'secure' }}"><span class="ic">🔒</span> Vertrauliche Nachricht</a>
+      {{ nl("/documents", "Dokumente", "📄") }}
+      {{ nl("/scan", "Scannen", "📷") }}
+      {{ nl("/sent", "Gesendet", "📤") }}
+      {{ nl("/inbox", "Eingang", "📥") }}
+      {{ nl("/requests", "Upload-Anfragen", "📨") }}
+      {{ nl("/sign", "Unterschriften", "✍️") }}
+      <div class="sep">Persönlich</div>
+      {{ nl("/contacts", "Adressbuch", "👥") }}
+      {{ nl("/templates", "Vorlagen", "📝") }}
+      {{ nl("/profile", "Profil", "👤") }}
+      {% if user and user.is_admin %}
+      <div class="sep">Administration</div>
+      {{ nl("/admin/system", "System", "🖥️") }}
+      {{ nl("/admin/users", "Benutzer", "🧑‍🤝‍🧑") }}
+      {{ nl("/admin/settings", "Einstellungen", "⚙️") }}
+      {{ nl("/admin/branding", "Branding", "🎨") }}
+      {% endif %}
+    </nav>
+    {% if user %}
+    <div class="me">
+      <div><strong>{{ user.name }}</strong></div>
+      <div class="muted small">{{ user.email }}</div>
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn sec small logout">Abmelden</button></form>
+      {% if user.is_admin %}<div class="muted small project">email. einfach. sicher. {{ version }}<br>
+        © U.&nbsp;Hartung · <a href="https://github.com/uh-si/email-einfach-sicher" target="_blank" rel="noopener noreferrer">GitHub&nbsp;↗</a></div>{% endif %}
+    </div>
+    {% endif %}
+  </aside>
+  <main>
+    {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.text }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="/static/js/app.js?v={{ version }}"></script>
+</body>
+</html>

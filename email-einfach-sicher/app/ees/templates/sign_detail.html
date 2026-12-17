@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ req.title }}{% endblock %}
+{% block head %}<script src="/static/js/sign.js?v={{ version }}" defer></script>{% endblock %}
+{% block content %}
+{% set r = req %}
+<div class="topline"><h1>{{ req.title }}</h1><a class="btn sec" href="/sign">← Unterschriften</a></div>
+<div class="grid g2 signgrid">
+  <div class="card">
+    <h2>Status</h2>
+    <p>{% include "_sign_status.html" %}</p>
+    <table class="kv">
+      <tr><th>Unterzeichner</th><td>{{ req.signer_name }} &lt;{{ req.signer_email }}&gt;</td></tr>
+      <tr><th>Art</th><td>{% if req.sign_level == 'fes' %}<span class="pill ok">FES</span> Fortgeschrittene elektronische Signatur{% else %}Einfache elektronische Signatur{% endif %}</td></tr>
+      <tr><th>Angefordert</th><td>{{ req.created_at|date }}</td></tr>
+      {% if req.status == 'pending' %}<tr><th>Gültig bis</th><td>{{ req.expires_at|date }}</td></tr>{% endif %}
+      <tr><th>Geöffnet</th><td>{{ req.opened_at|date if req.opened_at else 'noch nicht' }}</td></tr>
+      {% if req.status == 'signed' %}
+      <tr><th>Unterschrieben</th><td>{{ req.signed_at|date }} von {{ req.signed_name }}</td></tr>
+      <tr><th>IP-Adresse</th><td>{{ req.signer_ip }}</td></tr>
+      <tr><th>Prüfsumme (SHA-256)</th><td class="mono small breakall">{{ req.signed_sha256 }}</td></tr>
+      {% if req.sign_level == 'fes' %}<tr><th>Zertifikat</th><td class="small">Seriennummer <span class="mono">{{ req.fes_serial }}</span>{% if req.fes_timestamp %} · mit Zeitstempel{% else %} · <span class="pill warn" title="Der Zeitstempeldienst war nicht erreichbar – es gilt die Serverzeit">ohne Zeitstempeldienst</span>{% endif %}</td></tr>{% endif %}
+      {% elif req.status == 'declined' %}
+      <tr><th>Abgelehnt</th><td>{{ req.signed_at|date }}{% if req.decline_reason %}<div class="small">„{{ req.decline_reason }}“</div>{% endif %}</td></tr>
+      {% endif %}
+      <tr><th>Zugangscode</th><td>{{ 'ja' if req.access_pw_hash else 'nein' }}{% if req.locked %} · <span class="pill err">gesperrt</span>{% endif %}</td></tr>
+      <tr><th>Unterschrift</th><td>{{ ('auf Seite %d'|format(placement.page + 1)) if placement else 'auf Unterschriftenblatt am Ende' }}</td></tr>
+    </table>
+    {% if req.message %}<p class="small"><strong>Ihre Nachricht:</strong> {{ req.message }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Dokumente</h2>
+    <div class="actions col">
+      {% if req.status == 'signed' %}
+      <a class="btn" href="/sign/{{ req.id }}/signed.pdf?download=1">⬇ Unterschriebenes PDF (mit Prüfprotokoll)</a>
+      <a class="btn sec" href="/sign/{{ req.id }}/signed.pdf" target="_blank" rel="noopener">👁 Unterschriebenes PDF ansehen</a>
+      {% if req.sign_level == 'fes' %}<a class="btn sec" href="/sign/{{ req.id }}/verify">🔏 Digitale Signatur prüfen</a>
+      <a class="btn sec" href="/sign-ca.pem" title="Zum Import in Adobe Acrobat (Vertrauenswürdige Zertifikate), damit die Signatur dort als vertrauenswürdig angezeigt wird">⬇ Zertifikat der Signatur-CA</a>{% endif %}
+      {% endif %}
+      <a class="btn sec" href="/sign/{{ req.id }}/original.pdf" target="_blank" rel="noopener">👁 Original ansehen</a>
+    </div>
+    {% if open %}
+    <h2>Link</h2>
+    <p class="small muted">Wurde an {{ req.signer_email }} gesendet. Sie können ihn auch selbst weitergeben.</p>
+    <div class="pwbox"><input type="text" id="slink" value="{{ link }}" readonly class="mono small"><button type="button" class="btn sec" data-copy="slink">Kopieren</button></div>
+    {% endif %}
+    <div class="actions">
+      {% if open %}
+      <form method="post" action="/sign/{{ req.id }}/resend" class="inline">{% include "_csrf.html" %}<button class="btn sec">✉ Erneut senden</button></form>
+      {% if req.locked %}<form method="post" action="/sign/{{ req.id }}/unlock" class="inline">{% include "_csrf.html" %}<button class="btn sec">Sperre aufheben</button></form>{% endif %}
+      <form method="post" action="/sign/{{ req.id }}/cancel" class="inline" data-confirm="Anfrage zurückziehen? Der Link funktioniert danach nicht mehr.">{% include "_csrf.html" %}<button class="btn sec">Zurückziehen</button></form>
+      {% endif %}
+      {% if req.status == 'signed' %}
+      <form method="post" action="/sign/{{ req.id }}/again" class="inline">{% include "_csrf.html" %}<button class="btn sec" title="z. B. für die zweite Vertragspartei">✍ Weitere Unterschrift anfordern</button></form>
+      {% endif %}
+      <form method="post" action="/sign/{{ req.id }}/delete" class="inline" data-confirm="Anfrage{{ ' samt unterschriebenem Dokument' if req.status == 'signed' }} endgültig löschen?">{% include "_csrf.html" %}<button class="btn sec">🗑 Löschen</button></form>
+    </div>
+  </div>
+</div>
+<div class="signpages view"{% if placement %} data-showmark="{{ placement|tojson|forceescape }}" data-label="✍ {{ req.signed_name if req.status == 'signed' else 'Unterschrift' }}"{% endif %}>
+  {% for w, h in sizes %}
+  <div class="signpage" data-page="{{ loop.index0 }}" style="aspect-ratio: {{ '%.2f'|format(w) }} / {{ '%.2f'|format(h) }}">
+    <img src="/sign/{{ req.id }}/page/{{ loop.index0 }}.png" alt="Seite {{ loop.index }}" loading="lazy" draggable="false">
+    <span class="pno">Seite {{ loop.index }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

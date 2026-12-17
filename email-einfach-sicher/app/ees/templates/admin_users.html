@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Benutzer{% endblock %}
+{% block content %}
+<h1>Benutzerverwaltung</h1>
+<div class="card">
+  <h2>Benutzer einladen</h2>
+  <form method="post" action="/admin/users" class="row">{% include "_csrf.html" %}
+    <div><label>Name</label><input type="text" name="name" required></div>
+    <div><label>E-Mail-Adresse (= Absenderadresse)</label><input type="email" name="email" required></div>
+    <div class="shrink"><label class="inline"><input type="checkbox" name="is_admin" value="1"> Administrator</label></div>
+    <button class="btn shrink">Einladen</button>
+  </form>
+  <div class="hint">Der Benutzer erhält eine Mail mit einem Link (72 Stunden gültig), um sein Passwort festzulegen.
+    Bei Microsoft 365 muss die Adresse ein Postfach Ihres Mandanten sein.</div>
+</div>
+<div class="card">
+  <h2>Aus Active Directory übernehmen</h2>
+  {% if s.ldap_url and s.ldap_base_dn %}
+  <p class="small muted">Benutzer aus dem Firmenverzeichnis suchen, auswählen und mit einem Klick anlegen.</p>
+  <a class="btn sec" href="/admin/users/ad">👥 Benutzer im Active Directory suchen …</a>
+  {% else %}
+  <p class="small muted">Nutzen Sie einen Exchange Server oder ein Active Directory? Dann können Sie Benutzer direkt aus dem Verzeichnis übernehmen.</p>
+  <a class="btn sec" href="/admin/settings?tab=directory">Verbindung zum Active Directory einrichten</a>
+  {% endif %}
+</div>
+<div class="tablewrap"><table class="list">
+  <tr><th>Name</th><th>Rolle</th><th>2FA</th><th>Letzte Anmeldung</th><th>Aktive Sendungen</th><th>Aktionen</th></tr>
+  {% for u in rows %}
+  <tr><td><strong>{{ u.name }}</strong><div class="small muted">{{ u.email }}</div>
+      {% if u.ad_guid %}<span class="pill" title="Aus dem Active Directory übernommen">AD</span>{% endif %}{% if not u.active %}<span class="pill err">deaktiviert</span>{% endif %}{% if not u.pw_hash %}<span class="pill warn">Einladung offen</span>{% endif %}
+      {% if u.locked_until > 0 %}<span class="pill warn">gesperrt</span>{% endif %}</td>
+    <td>{{ 'Administrator' if u.is_admin else 'Benutzer' }}</td>
+    <td>{% if u.totp_enabled %}<span class="pill ok">aktiv</span>{% else %}<span class="pill">aus</span>{% endif %}</td>
+    <td class="nowrap">{{ u.last_login|date }}</td><td>{{ u.n_active }}</td>
+    <td><form method="post" action="/admin/users/{{ u.id }}" class="useractions">{% include "_csrf.html" %}
+      <button class="btn sec small" name="action" value="invite" title="{{ 'Neue Einladungsmail mit Link zum Festlegen des Passworts' if not u.pw_hash else 'Mail mit Link zum Festlegen eines neuen Passworts' }}">{{ '✉ Einladung erneut senden' if not u.pw_hash else '🔑 Passwort zurücksetzen' }}</button>
+      {% if u.locked_until > 0 %}<button class="btn sec small" name="action" value="unlock">🔓 Sperre aufheben</button>{% endif %}
+      {% if u.totp_enabled %}<button class="btn sec small" name="action" value="reset2fa" data-confirm="Zwei-Faktor-Anmeldung für {{ u.name }} zurücksetzen? Die Person muss sie danach neu einrichten.">2FA zurücksetzen</button>{% endif %}
+      {% if u.id != user.id %}
+      {% if u.is_admin %}<button class="btn sec small" name="action" value="demote" data-confirm="{{ u.name }} die Administratorrechte entziehen?">Admin-Rechte entziehen</button>
+      {% else %}<button class="btn sec small" name="action" value="promote" data-confirm="{{ u.name }} zum Administrator machen?">Zum Admin machen</button>{% endif %}
+      {% if u.active %}<button class="btn sec small" name="action" value="deactivate" data-confirm="{{ u.name }} deaktivieren? Eine Anmeldung ist danach nicht mehr möglich.">Deaktivieren</button>
+      {% else %}<button class="btn sec small" name="action" value="activate">Aktivieren</button>{% endif %}
+      <button class="btn danger small" name="action" value="delete" data-confirm="{{ u.name }} endgültig löschen – einschließlich aller Sendungen und Dokumente? Für alle freigegebene Briefköpfe und Vorlagen gehen an Sie über. Das kann nicht rückgängig gemacht werden.">🗑 Löschen</button>
+      {% endif %}
+    </form></td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

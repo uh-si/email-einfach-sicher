@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Serienbrief{% endblock %}
+{% block head %}{% if job.active %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block content %}
+<div class="topline"><h1>📬 Serienbrief</h1><a class="btn sec" href="/documents/{{ job.doc_id }}">← Zurück zum Brief</a></div>
+<div class="card serialjob">
+  <h2>{{ job.title }}</h2>
+  {% set what = {'print': 'Druck-PDF', 'zip': 'ZIP-Datei mit einem PDF je Empfänger', 'mail': 'Versand per E-Mail'}[job.mode] %}
+  <p class="muted">{{ what }} · {{ job.total }} Empfänger</p>
+  {% if job.active %}
+    <progress value="{{ job.done }}" max="{{ job.total }}" aria-label="Fortschritt">{{ job.percent }} %</progress>
+    <p>{% if job.status == 'waiting' %}Wartet auf den Start …{% else %}{{ job.done }} von {{ job.total }} {{ 'Briefen versendet' if job.mode == 'mail' else 'Briefen erstellt' }} …{% endif %}
+      <span class="small muted">Die Seite aktualisiert sich von selbst. Sie können sie auch verlassen und später über den Brief zurückkehren.</span></p>
+    <form method="post" action="/serial/{{ job.id }}/cancel" data-confirm="Serienbrief abbrechen?">{% include "_csrf.html" %}<button class="btn sec">Abbrechen</button></form>
+  {% elif job.status == 'done' %}
+    {% if job.mode == 'mail' %}
+      <div class="flash ok">✓ {{ job.sent }} {{ 'E-Mail wurde' if job.sent == 1 else 'E-Mails wurden' }} versendet.</div>
+      <div class="actions"><a class="btn" href="/sent">📤 Zu „Gesendet“</a></div>
+    {% else %}
+      <div class="flash ok">✓ Fertig: {{ job.total - job.skipped|length }} {{ 'Brief' if job.total - job.skipped|length == 1 else 'Briefe' }}.</div>
+      <div class="actions"><a class="btn big" href="/serial/{{ job.id }}/download">⬇ {{ 'PDF herunterladen' if job.mode == 'print' else 'ZIP-Datei herunterladen' }}</a></div>
+      <p class="hint">Das Ergebnis steht eine Stunde lang zum Herunterladen bereit.</p>
+    {% endif %}
+  {% elif job.status == 'cancelled' %}
+    <div class="flash warn">Der Serienbrief wurde abgebrochen.{% if job.mode == 'mail' and job.sent %} Bis dahin wurden {{ job.sent }} E-Mails versendet.{% endif %}</div>
+  {% else %}
+    <div class="flash error">{{ job.error or 'Der Serienbrief konnte nicht erstellt werden.' }}</div>
+  {% endif %}
+  {% if job.skipped %}
+  <details class="seriallist"><summary>{{ job.skipped|length }} Empfänger übersprungen ({{ 'ohne E-Mail-Adresse' if job.mode == 'mail' else 'ohne Postanschrift' }})</summary>
+    <ul>{% for n in job.skipped %}<li>{{ n }}</li>{% endfor %}</ul></details>
+  {% endif %}
+  {% if job.failed %}
+  <details class="seriallist" open><summary>{{ job.failed|length }} {{ 'Fehler' }}</summary>
+    <ul>{% for n in job.failed %}<li>{{ n }}</li>{% endfor %}</ul></details>
+  {% endif %}
+</div>
+{% endblock %}

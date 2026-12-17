@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Neue Sendung{% endblock %}
+{% block content %}
+{% set f = form|default({}) %}
+<div class="topline"><h1>Neue Sendung</h1>
+  {% if tpls %}<select data-nav="/compose?mode={{ mode }}&tpl=" style="max-width:260px">
+    <option value="">Vorlage einfügen …</option>{% for t in tpls %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>{% endif %}
+</div>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" action="/compose">
+  {% include "_csrf.html" %}
+  <div class="modes" data-switch="mode">
+    <label class="mode"><input type="radio" name="mode" value="transfer" {{ 'checked' if mode != 'secure' }}>
+      <strong>📦 Dateien senden</strong><span class="muted small">Große Dateien als Download-Link. Die Nachricht steht direkt in der Mail.</span></label>
+    <label class="mode"><input type="radio" name="mode" value="secure" {{ 'checked' if mode == 'secure' }}>
+      <strong>🔒 Vertrauliche Nachricht</strong><span class="muted small">Text und Dateien werden verschlüsselt. Der Empfänger öffnet sie nur mit Ihrem Passwort.</span></label>
+  </div>
+  <div class="card">
+    <label for="rcpt">Empfänger</label>
+    <div class="row">
+      <input type="text" id="rcpt" name="recipients" value="{{ f.recipients|default('') }}" required placeholder="name@beispiel.de, weitere@beispiel.de">
+      {% if contacts %}<select class="shrink" data-addto="rcpt" style="max-width:240px"><option value="">+ aus Adressbuch</option>
+        {% for c in contacts %}<option value="{{ c.email }}">{{ c.name ~ ' – ' if c.name }}{{ c.email }}</option>{% endfor %}</select>{% endif %}
+    </div>
+    <div class="hint">Mehrere Adressen mit Komma trennen. Jeder Empfänger erhält einen eigenen Link, deshalb ist nachvollziehbar, wer was abgerufen hat.</div>
+    <label for="subject">Betreff</label>
+    <input type="text" id="subject" name="subject" maxlength="300" value="{{ tpl.subject if tpl else f.subject|default('') }}">
+    <div class="hint" data-show-mode="secure">Hinweis: Der Betreff steht in der Benachrichtigungsmail und wird <strong>nicht</strong> verschlüsselt.</div>
+    <label for="body">Nachricht</label>
+    <textarea id="body" name="body" rows="8">{{ tpl.body if tpl else f.body|default('') }}</textarea>
+    {% if user.signature %}<div class="hint">Ihre Signatur wird automatisch angefügt.</div>{% endif %}
+    <label>Dateien</label>
+    {% with endpoint="/api/uploads", kept=kept_uploads, max_gb=s.max_upload_gb %}{% include "_uploader.html" %}{% endwith %}
+    <div class="docattach">
+      {% if docs %}<select data-attach-doc aria-label="Dokument als PDF anhängen"><option value="">📄 Dokument als PDF anhängen …</option>
+        {% for d in docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select>{% endif %}
+      <span class="small muted">{% if docs %}oder {% endif %}<a href="/documents">{{ 'neues Dokument schreiben' if docs else 'Briefe und Dokumente schreiben Sie unter „Dokumente“' }}</a>{% if not docs %} und hängen sie hier als PDF an.{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="card" data-show-mode="secure">
+    <h3>🔑 Passwort für den Empfänger</h3>
+    <div class="pwbox">
+      <input type="password" id="pw" name="password" minlength="{{ s.min_password_length }}" autocomplete="new-password" data-req="1" placeholder="mind. {{ s.min_password_length }} Zeichen">
+      <button type="button" class="btn sec" data-pwtoggle="pw" title="anzeigen">👁</button>
+      <button type="button" class="btn sec" data-pwgen="pw">Generieren</button>
+      <button type="button" class="btn sec" data-copy="pw">Kopieren</button>
+    </div>
+    <div class="hint">Das Passwort wird <strong>nicht gespeichert</strong> und <strong>nicht per Mail versendet</strong>. Teilen Sie es dem Empfänger
+      auf einem anderen Weg mit (Telefon, SMS, Messenger). Notieren Sie es sich, falls Sie die Nachricht oder Antworten später selbst lesen möchten.</div>
+    <label class="inline"><input type="checkbox" name="allow_reply" value="1" {{ 'checked' if f.allow_reply is not defined or f.allow_reply }}> Empfänger darf sicher antworten (auch mit Dateien)</label>
+  </div>
+
+  <div class="card">
+    <h3>Optionen</h3>
+    <div class="grid g3">
+      <div><label for="exp">Verfügbar für (Tage)</label>
+        <input type="number" id="exp" name="expiry_days" min="1" max="{{ s.max_expiry_days }}" value="{{ f.expiry_days|default(s.default_expiry_days) }}">
+        <div class="hint">max. {{ s.max_expiry_days }} Tage, danach werden die Inhalte automatisch gelöscht</div></div>
+      <div><label for="maxdl">Max. Downloads pro Datei und Empfänger</label>
+        <input type="number" id="maxdl" name="max_downloads" min="0" value="{{ f.max_downloads|default(s.default_max_downloads) }}">
+        <div class="hint">0 = unbegrenzt</div></div>
+      <div><label for="lang">Sprache für den Empfänger</label>
+        <select id="lang" name="lang">{% for k, v in LANGS.items() %}<option value="{{ k }}" {{ 'selected' if f.lang|default('de') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <div data-show-mode="transfer">
+      <label for="apw">Download-Passwort (optional)</label>
+      <div class="pwbox"><input type="password" id="apw" name="access_password" autocomplete="new-password" placeholder="leer = kein Passwort">
+        <button type="button" class="btn sec" data-pwtoggle="apw" title="anzeigen">👁</button><button type="button" class="btn sec" data-pwgen="apw">Generieren</button><button type="button" class="btn sec" data-copy="apw">Kopieren</button></div>
+    </div>
+    <label class="inline"><input type="checkbox" name="notify_access" value="1" {{ 'checked' if (f.notify_access if f.notify_access is defined else s.notify_access_default) }}> Mich benachrichtigen, wenn ein Empfänger die Sendung abruft</label>
+  </div>
+  <div class="actions">
+    <button class="btn big" data-needs-uploads>Senden</button>
+    <span class="muted" data-upload-wait hidden>⏳ Uploads laufen …</span>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "center_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <div class="actions">
+    {% if back %}<a class="btn sec" href="/" data-back>Zurück</a>{% endif %}
+    <a class="btn" href="/">Zur Startseite</a>
+  </div>
+</div>
+{% endblock %}

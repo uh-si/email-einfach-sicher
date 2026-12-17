@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}System{% endblock %}
+{% block content %}
+<h1>System & Einrichtung</h1>
+{% set open = checks|rejectattr('done')|rejectattr('skipped')|list %}
+<div class="card">
+  <h2>Checkliste zur Einrichtung {% if not open %}<span class="pill ok">fertig</span>{% endif %}</h2>
+  {% for c in checks %}
+  <div class="check {{ 'done' if c.done or c.skipped }}"><span class="ic">{{ '✅' if c.done else ('➖' if c.skipped else '⬜') }}</span>
+    <div style="flex:1"><div class="t"><strong>{{ c.title }}</strong>{% if c.skipped %} <span class="pill">nicht benötigt</span>{% endif %}</div><div class="small muted">{{ c.text }}</div></div>
+    <div class="actions" style="margin:0">
+    {% if c.skipped %}
+      <form method="post" action="/admin/checklist/{{ c.key }}">{% include "_csrf.html" %}<input type="hidden" name="skip" value="0"><button class="btn sec small">Doch einrichten</button></form>
+    {% else %}
+      {% if c.skippable and not c.done %}<form method="post" action="/admin/checklist/{{ c.key }}">{% include "_csrf.html" %}<input type="hidden" name="skip" value="1"><button class="btn sec small">Nicht benötigt</button></form>{% endif %}
+      <a class="btn {{ 'sec' if c.done }} small" href="{{ c.url }}">{{ 'Ändern' if c.done else 'Erledigen' }}</a>
+    {% endif %}</div></div>
+  {% endfor %}
+</div>
+{% if expiry_warning %}<div class="flash warn">{{ expiry_warning }}</div>{% endif %}
+<div class="grid g3">
+  <div class="card"><h3>Speicher</h3>
+    <div class="meter {{ 'hi' if usage.percent >= v.storage_warn_percent }}"><span style="width:{{ usage.percent }}%"></span></div>
+    <div class="small">{{ usage.percent }} % belegt<br>frei: {{ usage.free|size }} von {{ usage.total|size }}<br>davon {{ s.brand_name }}: {{ usage.app|size }}<br>Datenbank: {{ db_size|size }}</div></div>
+  <div class="card"><h3>Dienste</h3>
+    <div class="small">Version: <strong>{{ version }}</strong> · <a href="https://github.com/uh-si/email-einfach-sicher/releases" target="_blank" rel="noopener noreferrer">Neue Versionen auf GitHub ↗</a><br>
+    Adresse: <code>{{ base_url }}</code><br>
+    Virenscanner: {% if clam_ok is none %}<span class="pill">{{ clam_info }}</span>{% elif clam_ok %}<span class="pill ok">bereit</span><br><span class="muted">{{ clam_info }}</span>{% else %}<span class="pill err">nicht erreichbar</span><br><span class="muted">{{ clam_info }}</span><br><span class="muted">Nach dem ersten Start lädt ClamAV einige Minuten lang Virensignaturen.</span>{% endif %}<br>
+    Letztes Aufräumen: {{ v.last_cleanup|date }}</div>
+    <div class="actions">
+      <form method="post" action="/admin/system/update-check">{% include "_csrf.html" %}<button class="btn sec small">Nach Updates suchen</button></form></div></div>
+  <div class="card"><h3>Sendungen</h3>
+    <div class="small">Versendet, aktiv: {{ counts.active }}<br>Versendet, gesamt: {{ counts.total }}<br>davon vertraulich: {{ counts.secure }}<br>Im Eingang: {{ counts.inbox_active }}</div>
+    <div class="actions">
+      <form method="post" action="/admin/system/cleanup">{% include "_csrf.html" %}<button class="btn sec small">Jetzt aufräumen</button></form>
+      <a class="btn sec small" href="/sent?all=1&status=all">Alle Sendungen</a></div></div>
+</div>
+<div class="card">
+  <h2>Datensicherung</h2>
+  <p class="small">Lädt eine Sicherung der Datenbank herunter (Benutzer, Einstellungen, Adressbücher, Vorlagen, Protokolle).
+    Für eine vollständige Sicherung inklusive aller Dateien siehe Kapitel „Datensicherung“ in der Anleitung (<code>backup.sh</code>).</p>
+  <a class="btn sec" href="/admin/backup">⬇ Datenbank-Sicherung herunterladen</a>
+</div>
+<div class="card">
+  <h2>Letzte Ereignisse</h2>
+  <div class="tablewrap" style="max-height:480px;overflow:auto"><table class="list small">
+    <tr><th>Zeit</th><th>Ereignis</th><th>Sendung</th><th>Wer</th><th>IP</th></tr>
+    {% for e in events %}
+    <tr><td class="nowrap">{{ e.ts|date }}</td><td>{{ EVENT_LABELS.get(e.type, e.type) }}</td>
+      <td>{% if e.package_id %}<a href="/sent/{{ e.package_id }}">{{ e.subject or '#' ~ e.package_id }}</a>{% endif %}</td>
+      <td>{{ e.u_email or e.r_email or '' }}</td><td>{{ e.ip or '' }}</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endblock %}

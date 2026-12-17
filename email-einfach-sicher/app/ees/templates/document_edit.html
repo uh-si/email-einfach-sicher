@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/doc.css?v={{ version }}">
+<link rel="stylesheet" href="/static/css/editor.css?v={{ version }}">
+<script src="/static/js/editor.js?v={{ version }}" defer></script>
+{% endblock %}
+{% block content %}
+{% set m = doc.meta %}{% from "_icons.html" import ic %}
+<div class="doceditor" data-doc-editor>
+<script type="application/json" id="doc-data">{{ {"id": doc.id, "html": doc.html, "readonly": readonly, "fonts": font_css, "letterheads": letterheads, "snippets": snippets, "signature": signature}|tojson }}</script>
+
+<div class="doc-top">
+  <a class="back" href="/documents">← Dokumente</a>
+  <input type="text" id="doc-title" value="{{ doc.title }}" maxlength="200" aria-label="Titel des Dokuments" {{ 'readonly' if readonly }}>
+  <span class="savestatus" data-savestatus>{{ 'Nur lesen' if readonly else '✓ Gespeichert' }}</span>
+  <div class="doc-actions">
+    <a class="btn sec" href="/documents/{{ doc.id }}/pdf" target="_blank" rel="noopener" data-after-save>👁 PDF-Vorschau</a>
+    <a class="btn sec" href="/documents/{{ doc.id }}/pdf?download=1" data-after-save>⬇ PDF</a>
+    <form method="post" action="/documents/{{ doc.id }}/send" class="inline" data-leave>{% include "_csrf.html" %}
+      <button class="btn accent" name="mode" value="secure" data-after-save>🔒 Vertraulich senden</button>
+      <button class="btn" name="mode" value="transfer" data-after-save>📦 Als Datei senden</button>
+    </form>
+    {% if not readonly %}<form method="post" action="/documents/{{ doc.id }}/sign" class="inline" data-leave>{% include "_csrf.html" %}
+      <button class="btn sec" data-after-save>✍ Unterschreiben lassen</button></form>
+    <a class="btn sec" href="/documents/{{ doc.id }}/serial" data-after-save title="Denselben Brief an viele Empfänger aus dem Adressbuch">📬 Serienbrief</a>{% endif %}
+  </div>
+</div>
+
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar – Ihr Text wird trotzdem gespeichert. Details unter <a href="/documents">Dokumente</a>.</div>{% endif %}
+{% if readonly %}
+<div class="flash info readonlynote">Dies ist eine gemeinsame Vorlage. Zum Schreiben eine eigene Kopie anlegen:
+  <form method="post" action="/documents/new" class="inline">{% include "_csrf.html" %}<input type="hidden" name="template" value="{{ doc.id }}"><button class="btn small">Neu aus Vorlage</button></form></div>
+{% endif %}
+
+<div class="edwrap"><div class="edlayout{{ ' ro' if readonly }}">
+<div class="edmain">
+{% if not readonly %}
+<input type="hidden" data-meta="letterhead_id" value="{{ m.letterhead_id }}">
+<input type="checkbox" data-meta="show_letterhead" hidden {{ 'checked' if m.show_letterhead }}>
+<div class="doc-toolbar" role="toolbar" aria-label="Formatierung">
+  <div class="grp"><button type="button" data-cmd="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">{{ ic('undo') }}</button><button type="button" data-cmd="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">{{ ic('redo') }}</button></div>
+  <div class="grp">
+    <select data-sel="block" title="Formatvorlage" aria-label="Formatvorlage"><option value="p">Standard</option><option value="1">Überschrift 1</option><option value="2">Überschrift 2</option><option value="3">Überschrift 3</option></select>
+    <select data-sel="font" title="Schriftart" aria-label="Schriftart"><option value="">Schriftart</option>{% for f in fonts %}<option value="{{ f }}" style="font-family:{{ font_css[f] }}">{{ f }}</option>{% endfor %}</select>
+    <select data-sel="size" title="Schriftgröße" aria-label="Schriftgröße"><option value="">Größe</option>{% for z in ['8','9','10','10.5','11','12','14','16','18','20','24','28','36'] %}<option value="{{ z }}">{{ z|replace('.', ',') }}</option>{% endfor %}</select>
+  </div>
+  <div class="grp">
+    <button type="button" data-cmd="bold" title="Fett (Strg+B)" aria-label="Fett" class="tx"><b>F</b></button><button type="button" data-cmd="italic" title="Kursiv (Strg+I)" aria-label="Kursiv" class="tx"><i>K</i></button><button type="button" data-cmd="underline" title="Unterstrichen (Strg+U)" aria-label="Unterstrichen" class="tx"><u>U</u></button><button type="button" data-cmd="strike" title="Durchgestrichen" aria-label="Durchgestrichen" class="tx"><s>S</s></button>
+    <button type="button" data-cmd="sup" title="Hochgestellt" aria-label="Hochgestellt" class="tx"><span>x<sup>2</sup></span></button><button type="button" data-cmd="sub" title="Tiefgestellt" aria-label="Tiefgestellt" class="tx"><span>x<sub>2</sub></span></button>
+    <span class="clr"><label title="Schriftfarbe"><span class="tx"><b>A</b><i class="bar" style="background:#c00000"></i></span><input type="color" data-color="text" value="#c00000" aria-label="Schriftfarbe"></label><button type="button" data-colorreset="text" title="Schriftfarbe entfernen" aria-label="Schriftfarbe entfernen">{{ ic('x', 11) }}</button></span>
+    <span class="clr"><label title="Texthervorhebung"><span>{{ ic('highlight', 17) }}<i class="bar" style="background:#fde047"></i></span><input type="color" data-color="mark" value="#fde047" aria-label="Hervorhebungsfarbe"></label><button type="button" data-colorreset="mark" title="Hervorhebung entfernen" aria-label="Hervorhebung entfernen">{{ ic('x', 11) }}</button></span>
+  </div>
+  <div class="grp">
+    <button type="button" data-cmd="left" title="Linksbündig" aria-label="Linksbündig">{{ ic('left') }}</button><button type="button" data-cmd="center" title="Zentriert" aria-label="Zentriert">{{ ic('center') }}</button><button type="button" data-cmd="right" title="Rechtsbündig" aria-label="Rechtsbündig">{{ ic('right') }}</button><button type="button" data-cmd="justify" title="Blocksatz" aria-label="Blocksatz">{{ ic('justify') }}</button>
+  </div>
+  <div class="grp">
+    <button type="button" data-cmd="bullet" title="Aufzählung" aria-label="Aufzählung">{{ ic('bullet') }}</button><button type="button" data-cmd="ordered" title="Nummerierung" aria-label="Nummerierung">{{ ic('ordered') }}</button>
+    <button type="button" data-cmd="outdent" title="Einzug verkleinern" aria-label="Einzug verkleinern">{{ ic('outdent') }}</button><button type="button" data-cmd="indent" title="Einzug vergrößern" aria-label="Einzug vergrößern">{{ ic('indent') }}</button>
+    <select data-sel="lineheight" title="Zeilenabstand" aria-label="Zeilenabstand"><option value="">Zeilenabstand</option><option value="1">1,0</option><option value="1.15">1,15</option><option value="1.5">1,5</option><option value="2">2,0</option></select>
+  </div>
+  <div class="grp">
+    <button type="button" data-cmd="link" title="Link einfügen" aria-label="Link einfügen">{{ ic('link') }}</button><button type="button" data-cmd="image" title="Bild einfügen" aria-label="Bild einfügen">{{ ic('image') }}</button><button type="button" data-cmd="table" title="Tabelle einfügen" aria-label="Tabelle einfügen">{{ ic('table') }}</button>
+    <button type="button" data-cmd="pagebreak" title="Seitenumbruch (Strg+Enter)" aria-label="Seitenumbruch">{{ ic('pagebreak') }}</button><button type="button" data-cmd="hr" title="Trennlinie" aria-label="Trennlinie">{{ ic('hr') }}</button><button type="button" data-cmd="quote" title="Zitat" aria-label="Zitat">{{ ic('quote') }}</button>
+    <button type="button" data-cmd="clear" title="Formatierung entfernen" aria-label="Formatierung entfernen">{{ ic('clear') }}</button>
+  </div>
+  <div class="grp ctx tablegroup" hidden>
+    <span class="ctxlbl">{{ ic('table', 16) }} Tabelle:</span>
+    <button type="button" data-cmd="rowbefore" title="Zeile oberhalb einfügen">+ Zeile ↑</button><button type="button" data-cmd="rowafter" title="Zeile unterhalb einfügen">+ Zeile ↓</button>
+    <button type="button" data-cmd="colbefore" title="Spalte links einfügen">+ Spalte ←</button><button type="button" data-cmd="colafter" title="Spalte rechts einfügen">+ Spalte →</button>
+    <button type="button" data-cmd="delrow" title="Zeile löschen">− Zeile</button><button type="button" data-cmd="delcol" title="Spalte löschen">− Spalte</button>
+    <button type="button" data-cmd="merge" title="Zellen verbinden / teilen">Verbinden</button><button type="button" data-cmd="headerrow" title="Kopfzeile ein/aus">Kopfzeile</button>
+    <button type="button" data-cmd="deltable" title="Tabelle löschen">{{ ic('trash', 15) }} Tabelle</button>
+  </div>
+  <div class="grp ctx imagegroup" hidden>
+    <span class="ctxlbl">{{ ic('image', 16) }} Bild:</span>
+    <button type="button" data-cmd="imgleft" title="Bild links">{{ ic('left', 16) }} Links</button><button type="button" data-cmd="imgcenter" title="Bild mittig">{{ ic('center', 16) }} Mitte</button><button type="button" data-cmd="imgright" title="Bild rechts">{{ ic('right', 16) }} Rechts</button>
+  </div>
+  <input type="file" id="doc-imgfile" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
+</div>
+{% endif %}
+<div class="sheetwrap">
+<div class="sheet {{ doc.layout }}{{ ' nohead' if not m.show_letterhead }}" data-footer="0">
+  <div class="guides" aria-hidden="true"></div>
+  <div class="head">
+    <div class="addr">
+      <div class="zone"><input type="text" class="field sender" data-meta="sender_line" value="{{ m.sender_line }}" placeholder="Rücksendeangabe (Name · Straße · Ort)" maxlength="300" aria-label="Rücksendeangabe" {{ 'readonly' if readonly }}></div>
+      <textarea class="field to" data-meta="address" rows="6" maxlength="600" placeholder="Empfänger&#10;Frau/Herrn Vorname Name&#10;Straße Hausnummer&#10;PLZ Ort&#10;(oder „Aus dem Adressbuch wählen“)" aria-label="Anschrift des Empfängers" {{ 'readonly' if readonly }}>{{ m.address }}</textarea>
+    </div>
+    <div class="info"><textarea class="field" data-meta="info" rows="8" maxlength="1200" placeholder="Ort, Datum, Kontakt …" aria-label="Informationsblock" {{ 'readonly' if readonly }}>{{ m.info }}</textarea></div>
+  </div>
+  <input type="text" class="field subject" data-meta="subject" value="{{ m.subject }}" maxlength="300" placeholder="Betreff" aria-label="Betreff" {{ 'readonly' if readonly }}>
+  <div class="doc-body"></div>
+</div>
+</div>
+</div>
+{% if not readonly %}
+<aside class="edside" aria-label="Brief und Dokument">
+  <section>
+    <h3>Briefkopf</h3>
+    <select data-lhsel aria-label="Briefkopf">
+      <option value="none" {{ 'selected' if not m.show_letterhead }}>– ohne Briefkopf –</option>
+      {% for l in letterheads %}<option value="{{ l.id }}" {{ 'selected' if m.show_letterhead and l.id == m.letterhead_id }}>{{ l.title }}</option>{% endfor %}
+    </select>
+    <a class="sublink" href="/documents/letterheads" data-after-save>Briefköpfe gestalten …</a>
+  </section>
+  <section class="letteronly">
+    <h3>Empfänger</h3>
+    <button type="button" class="it" data-pick-contact>{{ ic('user') }}<span>Aus dem Adressbuch wählen</span></button>
+  </section>
+  <section>
+    <h3>Einfügen</h3>
+    <details class="sidemenu" data-phmenu>
+      <summary class="it">{{ ic('braces') }}<span>Platzhalter</span>{{ ic('chevron', 14) }}</summary>
+      <div class="menu chips">
+        {% for grp, items in placeholders.items() %}<div class="mh">{{ grp }}</div>{% for p in items %}<button type="button" data-ph="{{ p }}">{{ p }}</button>{% endfor %}{% endfor %}
+        <p class="hint">Platzhalter werden beim Erstellen eines Briefes aus einer Vorlage, beim Übernehmen eines Empfängers und im Serienbrief ausgefüllt.</p>
+      </div>
+    </details>
+    <details class="sidemenu" data-snmenu>
+      <summary class="it">{{ ic('snippet') }}<span>Textbausteine</span>{{ ic('chevron', 14) }}</summary>
+      <div class="menu" data-snippets></div>
+    </details>
+    <button type="button" class="it" data-cmd="signature" title="Ihre Unterschrift einfügen (einrichten unter Profil)">{{ ic('signature') }}<span>Meine Unterschrift</span></button>
+  </section>
+  <section>
+    <h3>Dokument</h3>
+    <details class="sidemenu docopts">
+      <summary class="it">{{ ic('sliders') }}<span>Seite, Schrift und Vorlage</span>{{ ic('chevron', 14) }}</summary>
+      <div class="opts">
+        <div class="og">
+          <label class="inline"><input type="radio" name="layout" value="letter" data-opt="layout" {{ 'checked' if doc.layout == 'letter' }}> <span>Brief nach DIN 5008<small class="muted">mit Anschriftfeld für Fensterumschlag</small></span></label>
+          <label class="inline"><input type="radio" name="layout" value="plain" data-opt="layout" {{ 'checked' if doc.layout != 'letter' }}> <span>Freies Dokument<small class="muted">ohne Anschriftfeld und Betreff</small></span></label>
+        </div>
+        <div class="og two">
+          <label>Grundschrift <select data-meta="font">{% for f in fonts %}<option {{ 'selected' if m.font == f }}>{{ f }}</option>{% endfor %}</select></label>
+          <label>Größe <select data-meta="font_size">{% for z in ['9','10','10.5','11','12','13','14'] %}<option value="{{ z }}" {{ 'selected' if m.font_size == z }}>{{ z|replace('.', ',') }} pt</option>{% endfor %}</select></label>
+        </div>
+        <div class="og">
+          <label class="inline"><input type="checkbox" data-meta="page_numbers" {{ 'checked' if m.page_numbers }}> Seitenzahlen (bei mehreren Seiten)</label>
+          <label class="inline"><input type="checkbox" data-opt="is_template" {{ 'checked' if doc.is_template }}> Als Vorlage speichern</label>
+          {% if user.is_admin %}<label class="inline"><input type="checkbox" data-opt="shared" {{ 'checked' if doc.shared }}> Vorlage für alle Benutzer freigeben</label>{% endif %}
+        </div>
+        <div class="og acts">
+          <form method="post" action="/documents/{{ doc.id }}/duplicate" data-leave>{% include "_csrf.html" %}<button class="btn sec small" data-after-save>{{ ic('copy', 15) }} Kopie anlegen</button></form>
+          <form method="post" action="/documents/{{ doc.id }}/delete" data-leave data-confirm="„{{ doc.title }}“ endgültig löschen?">{% include "_csrf.html" %}<button class="btn sec small">{{ ic('trash', 15) }} Löschen</button></form>
+        </div>
+      </div>
+    </details>
+  </section>
+</aside>
+{% endif %}
+</div></div>
+{% if not readonly %}
+<dialog class="pickdlg" data-contact-dialog>
+  <form method="dialog" class="pickhead"><strong>Empfänger aus dem Adressbuch</strong><button class="btn sec small" value="cancel">Schließen</button></form>
+  <input type="search" data-contact-search placeholder="Name, Firma oder Ort suchen" aria-label="Kontakt suchen">
+  <ul class="picklist" data-contact-list><li class="muted">Wird geladen …</li></ul>
+  <p class="hint">Übernimmt die Anschrift und füllt Platzhalter wie {Anrede} oder {Name} im Text aus. Postanschriften und Anrede pflegen Sie im <a href="/contacts" target="_blank" rel="noopener">Adressbuch</a>.</p>
+</dialog>
+{% endif %}
+{% if readonly %}{# Briefangaben für die Anzeige #}<div hidden><select data-meta="font"><option selected>{{ m.font }}</option></select><select data-meta="font_size"><option selected>{{ m.font_size }}</option></select><input type="checkbox" data-meta="show_letterhead" {{ 'checked' if m.show_letterhead }}><input type="hidden" data-meta="letterhead_id" value="{{ m.letterhead_id }}"><input type="checkbox" data-meta="page_numbers" {{ 'checked' if m.page_numbers }}><input type="radio" data-opt="layout" value="{{ doc.layout }}" checked></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "center_base.html" %}
+{% block title %}Bestätigung{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Zwei-Faktor-Bestätigung</h1>
+  <p>Bitte geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/login/2fa">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="code">Code</label>
+    <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
+    <div class="actions"><button class="btn big">Bestätigen</button></div>
+  </form>
+</div>
+{% endblock %}

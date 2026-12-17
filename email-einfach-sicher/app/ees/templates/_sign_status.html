@@ -1,0 +1,6 @@
+{% if r.status == 'signed' %}<span class="pill ok">✓ unterschrieben</span>
+{% elif r.status == 'declined' %}<span class="pill err">abgelehnt</span>
+{% elif r.status == 'cancelled' %}<span class="pill">zurückgezogen</span>
+{% elif r.status == 'expired' or (r.status == 'pending' and r.expires_at < now) %}<span class="pill">abgelaufen</span>
+{% elif r.opened_at %}<span class="pill warn">geöffnet, wartet</span>
+{% else %}<span class="pill warn">wartet auf Unterschrift</span>{% endif %}
