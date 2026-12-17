@@ -308,6 +308,10 @@ async def settings_save(request: Request, section: str):
     if "internal_ca_pem" in values:
         values["internal_ca_pem"] = values["internal_ca_pem"].replace("\r\n", "\n")[:100000]
     current = await run_in_threadpool(settings.get_all)
+    if section == "mail" and "smtp_user" in values and not values["smtp_user"]:
+        # SMTP-Server ohne Anmeldung: Es wird kein Passwort gebraucht. Ein bisher gespeichertes Passwort wird
+        # gelöscht, damit es nie an den neuen Server gelangen kann.
+        values["smtp_password"] = ""
     for pw, deps, label in (("ews_password", ("ews_url", "ews_user", "ews_auth", "ews_verify_tls", "internal_ca_pem"),
                              "Exchange-Dienstkontos"),
                             ("smtp_password", ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "imap_host",

@@ -405,7 +405,8 @@ Die Anwendung funktioniert im Browser jedes Geräts (Safari, Chrome, Edge …), 
 * **Mailversand:** über Ihren eigenen Mailserver. SPF, DKIM und Zustellbarkeit bleiben unverändert.
 * **Gespeicherte Zugangsdaten** (SMTP, Microsoft 365, Exchange, Active Directory): Ändert jemand Server, Konto oder
   Zertifikatsprüfung, muss das Passwort neu eingegeben werden – ein gespeichertes Passwort wird nie an einen anderen
-  Server geschickt. SMTP-Anmeldung und Verzeichniszugriff sind nur verschlüsselt möglich.
+  Server geschickt. SMTP-Anmeldung und Verzeichniszugriff sind nur verschlüsselt möglich. Für einen SMTP-Server
+  ohne Anmeldung (Benutzername leer) ist kein Passwort nötig; ein zuvor gespeichertes Passwort wird dabei gelöscht.
 * **Exchange / Active Directory:** Verbindungen nur verschlüsselt mit Zertifikatsprüfung (eigene Firmen-CA
   hinterlegbar), Kennwörter der Dienstkonten verschlüsselt in der Datenbank, nur lesender Verzeichniszugriff,
   Suchbegriffe werden gegen LDAP-Injection maskiert.
