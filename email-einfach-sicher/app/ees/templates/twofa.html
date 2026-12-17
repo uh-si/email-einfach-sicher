@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Zwei-Faktor-Anmeldung{% endblock %}
+{% block content %}
+<h1>Zwei-Faktor-Anmeldung einrichten</h1>
+{% if required %}<div class="flash warn">Ihr Administrator schreibt die Zwei-Faktor-Anmeldung vor. Bitte richten Sie sie jetzt ein.</div>{% endif %}
+{% if user.totp_enabled %}<div class="flash ok">Die Zwei-Faktor-Anmeldung ist bereits aktiv.</div>{% else %}
+<div class="card">
+  <ol class="guide">
+    <li>Installieren Sie eine Authenticator-App auf Ihrem Smartphone (z. B. Microsoft Authenticator, Google Authenticator, FreeOTP).</li>
+    <li>Scannen Sie diesen QR-Code mit der App:<div class="qr">{{ qr_svg|safe }}</div>
+      <div class="small muted">Alternativ den Schlüssel manuell eingeben: <code>{{ secret }}</code></div></li>
+    <li>Geben Sie den 6-stelligen Code ein, den die App anzeigt:</li>
+  </ol>
+  <form method="post" action="/profile/2fa/enable" class="row" style="max-width:420px">{% include "_csrf.html" %}
+    <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required placeholder="123456">
+    <button class="btn shrink">Aktivieren</button></form>
+</div>
+{% endif %}
+{% endblock %}

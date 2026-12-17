@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen{% endblock %}
+{% block content %}
+<h1>Einstellungen</h1>
+<div class="tabs">
+  <a href="?tab=mail" class="{{ 'active' if tab == 'mail' }}">✉ Mailversand</a>
+  <a href="?tab=directory" class="{{ 'active' if tab == 'directory' }}">👥 Active Directory</a>
+  <a href="?tab=server" class="{{ 'active' if tab == 'server' }}">🌐 Server & Domain</a>
+  <a href="?tab=defaults" class="{{ 'active' if tab == 'defaults' }}">📦 Sendungen</a>
+  <a href="?tab=security" class="{{ 'active' if tab == 'security' }}">🛡 Sicherheit & Speicher</a>
+</div>
+
+{% if tab == 'mail' %}
+<div class="grid g2">
+<div class="card">
+<form method="post" action="/admin/settings/mail">{% include "_csrf.html" %}
+  <h2>Versandweg</h2>
+  <div class="modes" data-switch="mail_backend">
+    <label class="mode"><input type="radio" name="mail_backend" value="graph" {{ 'checked' if v.mail_backend == 'graph' }}>
+      <strong>Microsoft 365</strong><span class="small muted">über die Microsoft Graph API (empfohlen für Exchange Online)</span></label>
+    <label class="mode"><input type="radio" name="mail_backend" value="exchange" {{ 'checked' if v.mail_backend == 'exchange' }}>
+      <strong>Exchange Server</strong><span class="small muted">eigener Exchange Server im Firmennetz (Exchange Web Services)</span></label>
+    <label class="mode"><input type="radio" name="mail_backend" value="smtp" {{ 'checked' if v.mail_backend == 'smtp' }}>
+      <strong>SMTP</strong><span class="small muted">jeder andere Mailanbieter oder eigener Mailserver</span></label>
+  </div>
+  <div data-show-mail_backend="graph">
+    <label>Verzeichnis-ID (Mandanten-ID)</label><input type="text" name="graph_tenant_id" value="{{ v.graph_tenant_id }}" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    <label>Anwendungs-ID (Client-ID)</label><input type="text" name="graph_client_id" value="{{ v.graph_client_id }}" class="mono">
+    <label>Geheimer Clientschlüssel (Wert)</label><input type="password" name="graph_client_secret" autocomplete="new-password" placeholder="{{ '•••••••• (gespeichert – leer lassen für unverändert)' if has_secret.graph_client_secret else '' }}">
+    <label>Ablaufdatum des Schlüssels (optional)</label><input type="date" name="graph_secret_expiry" value="{{ v.graph_secret_expiry }}">
+    <div class="hint">Sie werden 30 Tage vor Ablauf in der Übersicht erinnert.</div>
+  </div>
+  <div data-show-mail_backend="exchange">
+    {% if not ews_ok %}<div class="flash error">Die Exchange-Anbindung ist in dieser Installation nicht verfügbar. Bitte die Software aktualisieren.</div>{% endif %}
+    <label>Adresse des Exchange Servers</label><input type="text" name="ews_url" value="{{ v.ews_url }}" class="mono" placeholder="mail.firma.local oder https://mail.firma.local/EWS/Exchange.asmx">
+    <div class="hint">Es genügt der Servername – <code>/EWS/Exchange.asmx</code> wird automatisch ergänzt.</div>
+    <div class="row"><div><label>Dienstkonto</label><input type="text" name="ews_user" value="{{ v.ews_user }}" autocomplete="off" placeholder="FIRMA\svc-ees oder svc-ees@firma.local"></div>
+      <div><label>Passwort</label><input type="password" name="ews_password" autocomplete="new-password" placeholder="{{ '•••••••• (gespeichert)' if has_secret.ews_password else '' }}"></div></div>
+    <div class="row"><div><label>Anmeldeart</label><select name="ews_auth">
+        {% for k, l in [('ntlm','NTLM (Standard bei Exchange)'),('basic','Basic (nur über HTTPS)')] %}<option value="{{ k }}" {{ 'selected' if v.ews_auth == k }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label>Senden im Namen der Benutzer</label><select name="ews_access">
+        {% for k, l in [('impersonation','Identitätswechsel (ApplicationImpersonation, empfohlen)'),('delegate','„Senden als“ und Vollzugriff je Postfach')] %}<option value="{{ k }}" {{ 'selected' if v.ews_access == k }}>{{ l }}</option>{% endfor %}</select></div></div>
+    <label class="inline"><input type="checkbox" name="ews_verify_tls" value="1" {{ 'checked' if v.ews_verify_tls }}> Zertifikat des Servers prüfen (empfohlen)</label>
+    <label>Zertifikat der eigenen Zertifizierungsstelle (optional, PEM)</label>
+    <textarea name="internal_ca_pem" rows="3" class="mono small" placeholder="-----BEGIN CERTIFICATE-----&#10;…&#10;-----END CERTIFICATE-----">{{ v.internal_ca_pem }}</textarea>
+    <div class="hint">Nur nötig, wenn das Zertifikat des Exchange Servers von einer Firmen-CA stammt. Gilt auch für das Active Directory.</div>
+  </div>
+  <div data-show-mail_backend="smtp">
+    <div class="row"><div><label>SMTP-Server</label><input type="text" name="smtp_host" value="{{ v.smtp_host }}" placeholder="smtp.anbieter.de"></div>
+      <div class="shrink" style="width:110px"><label>Port</label><input type="number" name="smtp_port" value="{{ v.smtp_port }}"></div></div>
+    <label>Verschlüsselung</label><select name="smtp_security">
+      {% for k, l in [('starttls','STARTTLS (Port 587)'),('ssl','SSL/TLS (Port 465)'),('none','keine – nur für Server ohne Anmeldung')] %}<option value="{{ k }}" {{ 'selected' if v.smtp_security == k }}>{{ l }}</option>{% endfor %}</select>
+    <div class="row"><div><label>Benutzername</label><input type="text" name="smtp_user" value="{{ v.smtp_user }}" autocomplete="off"></div>
+      <div><label>Passwort</label><input type="password" name="smtp_password" autocomplete="new-password" placeholder="{{ '•••••••• (gespeichert)' if has_secret.smtp_password else '' }}"></div></div>
+    <div class="hint">Hinweis: Viele Anbieter erlauben nur den Versand mit der Adresse des angemeldeten Kontos.
+      Für mehrere Benutzer mit eigenen Absenderadressen benötigt das SMTP-Konto eine „Senden als“-Berechtigung.</div>
+    <h3>Ablage im Gesendet-Ordner (IMAP)</h3>
+    <div class="row"><div><label>IMAP-Server</label><input type="text" name="imap_host" value="{{ v.imap_host }}" placeholder="leer = keine Ablage"></div>
+      <div class="shrink" style="width:110px"><label>Port</label><input type="number" name="imap_port" value="{{ v.imap_port }}"></div>
+      <div><label>Ordner</label><input type="text" name="imap_sent_folder" value="{{ v.imap_sent_folder }}"></div></div>
+  </div>
+  <h3>Allgemein</h3>
+  <label class="inline"><input type="checkbox" name="save_to_sent" value="1" {{ 'checked' if v.save_to_sent }}> Versendete Mails im Ordner „Gesendete Elemente“ des Absenders ablegen</label>
+  <label>Absender für Systemmails</label><input type="email" name="system_sender" value="{{ v.system_sender }}" placeholder="z. B. noreply@ihre-domain.de">
+  <div class="hint">Für Einladungen, Passwort-Links und Benachrichtigungen. Leer = Adresse des ersten Administrators.
+    Bei Microsoft 365 muss es ein Postfach (z. B. ein freigegebenes Postfach) im Mandanten sein.</div>
+  <div class="actions"><button class="btn">Speichern</button></div>
+</form>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<form method="post" action="/admin/settings/test-mail" class="row">{% include "_csrf.html" %}
+  <div><label>Testmail senden an</label><input type="email" name="to" placeholder="{{ user.email }}"></div>
+  <button class="btn sec shrink">Testmail senden</button>
+</form>
+<div class="hint">Absender der Testmail ist Ihre eigene Adresse ({{ user.email }}). Die Testmail verwendet die <strong>gespeicherten</strong> Zugangsdaten – Änderungen oben also zuerst speichern.</div>
+</div>
+
+<div class="card" data-show-mail_backend="graph">
+  <h2>Anleitung: Microsoft 365 verbinden</h2>
+  <p class="small muted">Einmalig etwa 5 Minuten. Sie benötigen ein Konto mit der Rolle „Globaler Administrator“ oder „Anwendungsadministrator“.</p>
+  <ol class="guide">
+    <li>Öffnen Sie <a href="https://entra.microsoft.com" target="_blank" rel="noopener">entra.microsoft.com</a> → <strong>Identität → Anwendungen → App-Registrierungen</strong> → <strong>Neue Registrierung</strong>.</li>
+    <li>Name z. B. <code>{{ s.brand_name }}</code>, Kontotyp <em>„Nur Konten in diesem Organisationsverzeichnis“</em>, Umleitungs-URI leer lassen → <strong>Registrieren</strong>.</li>
+    <li>Auf der Übersichtsseite die <strong>Anwendungs-ID (Client)</strong> und die <strong>Verzeichnis-ID (Mandant)</strong> kopieren und links eintragen.</li>
+    <li><strong>API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph → Anwendungsberechtigungen</strong> → <code>Mail.Send</code> auswählen → hinzufügen.
+      Danach <strong>„Administratorzustimmung für … erteilen“</strong> klicken (Status muss grün sein). In der Liste muss in der Spalte „Typ“ <strong>Anwendung</strong> stehen – „Delegiert“ wird zwar ebenfalls grün angezeigt, funktioniert aber nicht.</li>
+    <li><strong>Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel</strong>, Gültigkeit z. B. 24 Monate.
+      Sofort den <strong>Wert</strong> kopieren (nicht die „Geheimnis-ID“). Er wird nur einmal angezeigt.</li>
+    <li>Links eintragen, speichern und eine <strong>Testmail</strong> senden.</li>
+  </ol>
+  <details><summary>Empfohlen: Versand auf bestimmte Postfächer beschränken</summary>
+    <p class="small">Ohne Einschränkung darf die App im Namen <em>jedes</em> Postfachs Ihres Mandanten senden (die Software selbst nutzt nur die Adressen
+    der hier angelegten Benutzer). Zur zusätzlichen Absicherung können Sie die App in Exchange Online auf eine Gruppe beschränken
+    (PowerShell, Modul ExchangeOnlineManagement):</p>
+    <pre class="mono small" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px">Connect-ExchangeOnline
+New-ApplicationAccessPolicy -AppId &lt;Anwendungs-ID&gt; `
+  -PolicyScopeGroupId ees-nutzer@ihre-domain.de `
+  -AccessRight RestrictAccess -Description "{{ s.brand_name }}"</pre>
+    <p class="small">Die Gruppe (E-Mail-aktivierte Sicherheitsgruppe) enthält alle Postfächer, die senden dürfen. Alternativ: „RBAC für Anwendungen“ in Exchange Online.</p>
+  </details>
+</div>
+
+<div class="card" data-show-mail_backend="exchange">
+  <h2>Anleitung: Exchange Server verbinden</h2>
+  <p class="small muted">Für Exchange Server 2016, 2019 und Subscription Edition im eigenen Netz. Einmalig etwa 10 Minuten.</p>
+  <ol class="guide">
+    <li>Legen Sie im Active Directory ein <strong>Dienstkonto</strong> an, z. B. <code>svc-ees</code> (Kennwort läuft nicht ab, kein Postfach nötig).</li>
+    <li>Öffnen Sie auf dem Exchange Server die <strong>Exchange-Verwaltungsshell</strong> und erteilen Sie dem Konto das Recht, im Namen der Benutzer zu senden:
+      <pre class="mono small" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px">New-ManagementRoleAssignment -Name "EES-Identitaetswechsel" `
+  -Role ApplicationImpersonation -User svc-ees</pre>
+      Zur Einschränkung auf bestimmte Postfächer zusätzlich einen Verwaltungsbereich (<code>New-ManagementScope</code>) mit <code>-CustomRecipientWriteScope</code> angeben.</li>
+    <li>Prüfen Sie, dass dieser Server den Exchange Server über HTTPS (Port 443) erreicht und <strong>EWS</strong> aktiviert ist
+      (Aufruf von <code>https://&lt;exchange&gt;/EWS/Exchange.asmx</code> fragt nach Anmeldedaten).</li>
+    <li>Links Adresse, Dienstkonto und Passwort eintragen, speichern und eine <strong>Testmail</strong> senden.</li>
+  </ol>
+  <details><summary>Alternative ohne Identitätswechsel</summary>
+    <p class="small">Wählen Sie „Senden als und Vollzugriff je Postfach“ und erteilen Sie dem Dienstkonto für jedes Postfach, das senden soll:</p>
+    <pre class="mono small" style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px">Add-MailboxPermission -Identity max.muster -User svc-ees -AccessRights FullAccess -AutoMapping $false
+Add-ADPermission -Identity "Max Muster" -User FIRMA\svc-ees -ExtendedRights "Send As"</pre>
+  </details>
+  <p class="small muted">Benutzer können Sie danach unter <a href="/admin/settings?tab=directory">Active Directory</a> direkt aus dem Verzeichnis übernehmen.</p>
+</div>
+</div>
+{% endif %}
+
+{% if tab == 'directory' %}
+<div class="grid g2">
+<div class="card">
+<form method="post" action="/admin/settings/directory">{% include "_csrf.html" %}
+  <h2>Verbindung zum Active Directory</h2>
+  {% if not ldap_ok %}<div class="flash error">Die Verzeichnisanbindung ist in dieser Installation nicht verfügbar. Bitte die Software aktualisieren.</div>{% endif %}
+  <p class="small muted">Wird nur gelesen. Damit übernehmen Sie Benutzer unter <a href="/admin/users">Benutzer</a> per Auswahl aus dem Verzeichnis.</p>
+  <div class="row"><div><label>Domänencontroller</label><input type="text" name="ldap_url" value="{{ v.ldap_url }}" class="mono" placeholder="dc01.firma.local"></div>
+    <div><label>Verbindung</label><select name="ldap_security">
+      {% for k, l in [('ldaps','LDAPS (Port 636, empfohlen)'),('starttls','STARTTLS (Port 389)')] %}<option value="{{ k }}" {{ 'selected' if v.ldap_security == k }}>{{ l }}</option>{% endfor %}</select></div></div>
+  <div class="row"><div><label>Benutzer für den Lesezugriff</label><input type="text" name="ldap_bind_user" value="{{ v.ldap_bind_user }}" autocomplete="off" placeholder="svc-ees@firma.local"></div>
+    <div><label>Passwort</label><input type="password" name="ldap_bind_password" autocomplete="new-password" placeholder="{{ '•••••••• (gespeichert)' if has_secret.ldap_bind_password else '' }}"></div></div>
+  <label>Suchbereich (Base DN)</label><input type="text" name="ldap_base_dn" value="{{ v.ldap_base_dn }}" class="mono" placeholder="DC=firma,DC=local">
+  <div class="hint">Z. B. die ganze Domäne <code>DC=firma,DC=local</code> oder nur eine Organisationseinheit <code>OU=Mitarbeiter,DC=firma,DC=local</code>.</div>
+  <label>Nur Mitglieder dieser Gruppe anzeigen (optional)</label><input type="text" name="ldap_group_dn" value="{{ v.ldap_group_dn }}" class="mono" placeholder="CN=EES-Benutzer,OU=Gruppen,DC=firma,DC=local">
+  <label class="inline"><input type="checkbox" name="ldap_verify_tls" value="1" {{ 'checked' if v.ldap_verify_tls }}> Zertifikat des Domänencontrollers prüfen (empfohlen)</label>
+  <label>Zertifikat der eigenen Zertifizierungsstelle (optional, PEM)</label>
+  <textarea name="internal_ca_pem" rows="3" class="mono small" placeholder="-----BEGIN CERTIFICATE-----&#10;…&#10;-----END CERTIFICATE-----">{{ v.internal_ca_pem }}</textarea>
+  <div class="hint">Gilt auch für den Exchange Server.</div>
+  <div class="actions"><button class="btn">Speichern</button></div>
+</form>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<form method="post" action="/admin/settings/test-directory" class="row">{% include "_csrf.html" %}
+  <button class="btn sec shrink">Verbindung testen</button>
+  {% if v.ldap_url and v.ldap_base_dn %}<a class="btn sec shrink" href="/admin/users/ad">Benutzer übernehmen …</a>{% endif %}
+</form>
+<div class="hint">Der Test verwendet die <strong>gespeicherten</strong> Angaben.</div>
+</div>
+<div class="card">
+  <h2>So funktioniert es</h2>
+  <ol class="guide">
+    <li>Ein einfaches Domänenkonto genügt für den Lesezugriff (z. B. dasselbe Dienstkonto wie für Exchange).</li>
+    <li>Angezeigt werden <strong>aktive</strong> Benutzerkonten <strong>mit Mailadresse</strong> – deaktivierte Konten und Konten ohne Postfach nicht.</li>
+    <li>Unter <a href="/admin/users">Benutzer → Aus Active Directory übernehmen</a> wählen Sie die gewünschten Personen aus. Name und Mailadresse werden übernommen.</li>
+    <li>Die übernommenen Benutzer erhalten eine Einladung per Mail und legen ihr Passwort für diese Software selbst fest.</li>
+  </ol>
+  <p class="small muted">Im Verzeichnis wird nichts verändert. Für LDAPS muss der Domänencontroller ein Zertifikat besitzen (z. B. aus den Active-Directory-Zertifikatdiensten).</p>
+</div>
+</div>
+{% endif %}
+
+{% if tab == 'server' %}
+<div class="card" style="max-width:760px">
+  <h2>Server-Adresse</h2>
+  <p>Aktuelle Adresse: <strong>{{ base_url }}</strong><br>
+    <span class="small muted">Server-Ports: HTTP {{ ports.http }}, HTTPS {{ ports.https }} (änderbar mit dem Installationsprogramm unter „Ports“)</span></p>
+  <div class="flash warn">Achtung: Nach einer Änderung sind bereits versendete Links nur noch über die neue Adresse erreichbar,
+    sofern die alte Domain nicht mehr auf diesen Server zeigt.</div>
+  <form method="post" action="/admin/settings-server">{% include "_csrf.html" %}
+    <div class="modes" data-switch="tls_mode">
+      <label class="mode"><input type="radio" name="tls_mode" value="auto" {{ 'checked' if v.tls_mode != 'proxy' }}><strong>🔒 Let's Encrypt (automatisch)</strong></label>
+      <label class="mode"><input type="radio" name="tls_mode" value="proxy" {{ 'checked' if v.tls_mode == 'proxy' }}><strong>🔁 Eigener Reverse-Proxy</strong></label>
+    </div>
+    <div data-show-tls_mode="auto">
+      <label>Domain</label><input type="text" name="domain" value="{{ v.domain }}" data-req="1">
+      <label>E-Mail für Let's Encrypt</label><input type="email" name="acme_email" value="{{ v.acme_email }}">
+      <label>Öffentlicher HTTPS-Port</label><input type="number" name="public_https_port" min="1" max="65535" value="{{ ports.public }}" style="max-width:160px">
+      <div class="hint">Standard 443. Nur ändern, wenn der Server aus dem Internet über einen anderen Port erreichbar ist.</div>
+    </div>
+    <div data-show-tls_mode="proxy">
+      <label>Öffentliche Adresse</label><input type="url" name="public_url" value="{{ v.public_url }}" data-req="1">
+    </div>
+    <label>Zeitzone</label>
+    <input type="text" name="timezone" value="{{ v.timezone }}" list="tzlist" style="max-width:320px">
+    <datalist id="tzlist">{% for z in ['Europe/Berlin','Europe/Vienna','Europe/Zurich','Europe/London','Europe/Paris','Europe/Amsterdam','UTC','America/New_York','America/Los_Angeles','Asia/Singapore'] %}<option value="{{ z }}">{% endfor %}</datalist>
+    <div class="hint">Für alle Datums- und Zeitangaben, z. B. Europe/Berlin.</div>
+    <div class="actions"><button class="btn">Speichern</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if tab == 'defaults' %}
+<div class="card" style="max-width:760px">
+<form method="post" action="/admin/settings/defaults">{% include "_csrf.html" %}
+  <h2>Standardwerte für Sendungen</h2>
+  <div class="grid g2">
+    <div><label>Standard-Verfügbarkeit (Tage)</label><input type="number" name="default_expiry_days" min="1" value="{{ v.default_expiry_days }}"><div class="hint">Vorgabe, pro Sendung änderbar</div></div>
+    <div><label>Maximale Verfügbarkeit (Tage)</label><input type="number" name="max_expiry_days" min="1" value="{{ v.max_expiry_days }}"></div>
+    <div><label>Standard: max. Downloads (0 = unbegrenzt)</label><input type="number" name="default_max_downloads" min="0" value="{{ v.default_max_downloads }}"></div>
+    <div><label>Maximale Dateigröße (GB)</label><input type="number" name="max_upload_gb" min="1" value="{{ v.max_upload_gb }}"></div>
+    <div><label>Mindestlänge Empfänger-Passwort</label><input type="number" name="min_password_length" min="6" value="{{ v.min_password_length }}"></div>
+    <div><label>Falsche Passworteingaben des Empfängers bis zur Sperre</label><input type="number" name="max_failed_attempts" min="1" value="{{ v.max_failed_attempts }}"><div class="hint">Danach ist der Link gesperrt, bis Sie die Sperre in der Sendung aufheben. Gilt nicht für die Anmeldung an dieser Oberfläche (dort: 15 Minuten Pause nach 8 Fehlversuchen).</div></div>
+    <div><label>Aufbewahrung im Eingang (Tage)</label><input type="number" name="inbound_retention_days" min="1" value="{{ v.inbound_retention_days }}"><div class="hint">für Uploads und Antworten</div></div>
+    <div><label>Gelöschte und abgelaufene Einträge automatisch entfernen nach (Tagen, 0 = nie)</label><input type="number" name="deleted_retention_days" min="0" value="{{ v.deleted_retention_days }}"><div class="hint">Dateien und Texte werden schon beim Ablauf bzw. Löschen vernichtet. Danach bleiben nur Betreff, Empfänger und Protokoll als Nachweis in den Listen stehen. Diese Einträge werden nach der angegebenen Zeit endgültig entfernt.</div></div>
+  </div>
+  <label class="inline"><input type="checkbox" name="notify_access_default" value="1" {{ 'checked' if v.notify_access_default }}> Abrufbenachrichtigung standardmäßig aktiviert</label>
+  <div class="actions"><button class="btn">Speichern</button></div>
+</form>
+</div>
+{% endif %}
+
+{% if tab == 'security' %}
+<div class="card" style="max-width:760px">
+<form method="post" action="/admin/settings/security">{% include "_csrf.html" %}
+  <h2>Anmeldung</h2>
+  <label>Zwei-Faktor-Anmeldung</label>
+  <label class="inline"><input type="radio" name="twofa_policy" value="required" {{ 'checked' if v.enforce_2fa }}> für alle Benutzer vorschreiben</label>
+  <label class="inline"><input type="radio" name="twofa_policy" value="optional" {{ 'checked' if not v.enforce_2fa and not v.skip_twofa }}> freiwillig – Benutzer werden auf der Startseite darauf hingewiesen</label>
+  <label class="inline"><input type="radio" name="twofa_policy" value="off" {{ 'checked' if not v.enforce_2fa and v.skip_twofa }}> nicht benötigt – keine Hinweise (jeder kann sie im Profil trotzdem einschalten)</label>
+  <label>Automatische Abmeldung nach Inaktivität (Stunden)</label><input type="number" name="session_hours" min="1" value="{{ v.session_hours }}" style="max-width:160px">
+  <h2>Fortgeschrittene elektronische Signatur (FES)</h2>
+  <label>Zeitstempeldienst (RFC 3161)</label><input type="url" name="fes_tsa_url" value="{{ v.fes_tsa_url }}" class="mono" placeholder="leer = ohne Zeitstempeldienst">
+  <div class="hint">Ein unabhängiger Dienst bestätigt den Zeitpunkt jeder FES. Voreingestellt ist der kostenlose Dienst von DigiCert.
+    Ist er nicht erreichbar, wird ohne Zeitstempel signiert (es gilt dann die Serverzeit); das wird bei der Anfrage angezeigt.
+    Zertifikat der Signatur-CA dieser Installation: <a href="/sign-ca.pem">herunterladen</a>.</div>
+  <h2>Virenscan (ClamAV)</h2>
+  {% if not clamav_installed %}<div class="flash warn">Der Virenscanner ist auf diesem Server nicht installiert (er benötigt ca. 2–3 GB Arbeitsspeicher).
+    Nachinstallieren: in <code>/opt/email-einfach-sicher/.env</code> die Zeilen <code>COMPOSE_PROFILES=clamav</code> und <code>EES_CLAMAV=1</code> setzen und <code>sudo bash update.sh</code> ausführen.</div>{% endif %}
+  {% if clamav_installed %}
+  <label class="inline"><input type="checkbox" name="clamav_enabled" value="1" {{ 'checked' if v.clamav_enabled }}> Virenscan aktivieren (Uploads von außen: Antworten und Upload-Anfragen)</label>
+  <label class="inline"><input type="checkbox" name="clamav_scan_outgoing" value="1" {{ 'checked' if v.clamav_scan_outgoing }}> Auch eigene Uploads vor dem Versand prüfen</label>
+  <div class="hint">Infizierte Dateien werden abgelehnt. Große Dateien verlängern den Upload um die Prüfzeit.</div>
+  {% else %}
+  {% if v.clamav_enabled %}<input type="hidden" name="clamav_enabled" value="1">{% endif %}
+  {% if v.clamav_scan_outgoing %}<input type="hidden" name="clamav_scan_outgoing" value="1">{% endif %}
+  <label class="inline disabled"><input type="checkbox" disabled> Virenscan aktivieren (Uploads von außen: Antworten und Upload-Anfragen)</label>
+  <label class="inline disabled"><input type="checkbox" disabled> Auch eigene Uploads vor dem Versand prüfen</label>
+  <p class="hint">Derzeit werden keine Dateien geprüft. Die Optionen lassen sich einstellen, sobald der Virenscanner installiert ist.</p>
+  {% endif %}
+  <h2>Speicher</h2>
+  <label>Warnung per Mail an Administratoren ab Belegung (%)</label><input type="number" name="storage_warn_percent" min="10" max="99" value="{{ v.storage_warn_percent }}" style="max-width:160px">
+  <div class="actions"><button class="btn">Speichern</button></div>
+</form>
+</div>
+{% endif %}
+{% endblock %}

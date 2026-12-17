@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Dokumente{% endblock %}
+{% block content %}
+<div class="topline"><h1>Dokumente</h1>
+  <div class="actions" style="margin:0">
+    <form method="post" action="/documents/new" class="inline">{% include "_csrf.html" %}<input type="hidden" name="layout" value="letter"><button class="btn">✉️ Neuer Brief</button></form>
+    <form method="post" action="/documents/new" class="inline">{% include "_csrf.html" %}<input type="hidden" name="layout" value="plain"><button class="btn sec">📄 Neues Dokument</button></form>
+    <a class="btn sec" href="/scan">📷 Scannen</a>
+    <a class="btn sec" href="/documents/letterheads">🖋 Briefköpfe{% if n_letterheads %} ({{ n_letterheads }}){% endif %}</a>
+  </div></div>
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar. Sie können Dokumente schreiben
+  und speichern; als PDF versenden geht erst nach einem erfolgreichen Update (der Server braucht dafür Zugriff auf deb.debian.org).{% if user.is_admin %}
+  <span class="small muted">Technischer Grund: {{ pdf_problem }}</span>{% endif %}</div>{% endif %}
+<p class="muted">Schreiben Sie Briefe und Dokumente mit Formatierungen wie in Word – mit Ihrem Briefkopf, Tabellen und Bildern,
+  privat wie geschäftlich. Das fertige Dokument versenden Sie als PDF in einer vertraulichen Nachricht oder als Dateisendung.</p>
+{% if not n_letterheads %}<div class="flash info">Tipp: Unter <a href="/documents/letterheads">Briefköpfe</a> gestalten Sie Ihren eigenen Briefkopf –
+  z. B. einen privaten mit Ihrer Anschrift und einen geschäftlichen mit Logo.</div>{% endif %}
+
+{% if tpls %}
+<h2>Vorlagen</h2>
+<div class="doctiles">
+  {% for t in tpls %}
+  <div class="doctile">
+    <div class="ic">{{ '✉️' if t.layout == 'letter' else '📄' }}</div>
+    <div class="t"><strong>{{ t.title }}</strong>
+      <div class="small muted">{{ 'Brief' if t.layout == 'letter' else 'Dokument' }}{% if t.shared %} · für alle{% if t.owner_id != user.id %} · von {{ t.owner_name }}{% endif %}{% endif %}</div></div>
+    <div class="a">
+      <form method="post" action="/documents/new" class="inline">{% include "_csrf.html" %}<input type="hidden" name="template" value="{{ t.id }}"><button class="btn small">Neu aus Vorlage</button></form>
+      {% if t.owner_id == user.id %}<a class="btn sec small" href="/documents/{{ t.id }}">Bearbeiten</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>Meine Dokumente</h2>
+{% if docs %}
+<div class="tablewrap"><table class="list docs">
+  <tr><th>Titel</th><th>Art</th><th>Geändert</th><th>Aktionen</th></tr>
+  {% for d in docs %}
+  <tr><td><a href="/documents/{{ d.id }}"><strong>{{ d.title }}</strong></a></td>
+    <td>{{ 'Brief' if d.layout == 'letter' else 'Dokument' }}</td>
+    <td class="nowrap">{{ d.updated_at|date }}</td>
+    <td><div class="rowactions">
+      <a class="btn sec small" href="/documents/{{ d.id }}">✏️ Bearbeiten</a>
+      <a class="btn sec small" href="/documents/{{ d.id }}/pdf" target="_blank" rel="noopener">PDF</a>
+      <form method="post" action="/documents/{{ d.id }}/duplicate" class="inline">{% include "_csrf.html" %}<button class="btn sec small">Kopie</button></form>
+      <form method="post" action="/documents/{{ d.id }}/delete" class="inline" data-confirm="„{{ d.title }}“ endgültig löschen?">{% include "_csrf.html" %}<button class="btn sec small">🗑 Löschen</button></form>
+    </div></td></tr>
+  {% endfor %}
+</table></div>
+{% else %}
+<div class="card muted">Noch keine Dokumente. Beginnen Sie oben mit einem neuen Brief oder Dokument.</div>
+{% endif %}
+
+<h2 id="scans">📷 Scans</h2>
+{% if scans %}
+<div class="tablewrap"><table class="list docs">
+  <tr><th>Name</th><th>Seiten</th><th>Gescannt</th><th>Aktionen</th></tr>
+  {% for sc in scans %}
+  <tr><td><a href="/scans/{{ sc.id }}"><strong>{{ sc.title }}</strong></a></td><td>{{ sc.pages }}</td>
+    <td class="nowrap">{{ sc.created_at|date }}</td>
+    <td><div class="rowactions">
+      <a class="btn sec small" href="/scans/{{ sc.id }}">Öffnen</a>
+      <a class="btn sec small" href="/scans/{{ sc.id }}/pdf" target="_blank" rel="noopener">PDF</a>
+      <form method="post" action="/scans/{{ sc.id }}/delete" class="inline" data-confirm="Scan „{{ sc.title }}“ endgültig löschen?">{% include "_csrf.html" %}<button class="btn sec small">🗑 Löschen</button></form>
+    </div></td></tr>
+  {% endfor %}
+</table></div>
+{% else %}
+<div class="card muted">Noch keine Scans. Mit <a href="/scan">📷 Scannen</a> fotografieren Sie Papierdokumente mit dem Smartphone und legen sie hier als PDF ab.</div>
+{% endif %}
+
+<details class="card import" id="textbausteine">
+  <summary><strong>📋 Textbausteine</strong> <span class="muted small">– wiederkehrende Absätze, z. B. Grußformel oder Bankverbindung</span></summary>
+  <p class="small">Textbausteine legen Sie im Editor an: Text markieren → rechts in der Seitenleiste <em>Einfügen → Textbausteine →
+    Markierten Text speichern …</em>. Eingefügt werden sie über dieselbe Liste.</p>
+  {% if snippets %}<ul class="snippetlist">{% for sn in snippets %}
+    <li><strong>{{ sn.title }}</strong> <span class="small muted">{{ sn.html|striptags|truncate(90) }}</span>
+      <form method="post" action="/documents/snippets/{{ sn.id }}/delete" class="inline" data-confirm="Textbaustein „{{ sn.title }}“ löschen?">{% include "_csrf.html" %}<button class="btn sec small">🗑 Löschen</button></form></li>
+  {% endfor %}</ul>{% else %}<p class="muted small">Noch keine Textbausteine.</p>{% endif %}
+</details>
+
+<details class="card import">
+  <summary><strong>📥 Word-Datei öffnen</strong> <span class="muted small">– vorhandenes Dokument (.docx) übernehmen und hier weiterbearbeiten</span></summary>
+  <form method="post" action="/documents/import" enctype="multipart/form-data" class="importform">{% include "_csrf.html" %}
+    <input type="file" name="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+    <label class="inline"><input type="radio" name="layout" value="letter"> als Brief (mit Anschriftfeld)</label>
+    <label class="inline"><input type="radio" name="layout" value="plain" checked> als Dokument</label>
+    <button class="btn sec">Übernehmen</button>
+  </form>
+  <p class="hint">Übernommen werden Text, Überschriften, Fett/Kursiv, Listen, Tabellen und Bilder. Schriftarten, Farben und
+    Kopf-/Fußzeilen aus Word werden nicht übernommen – dafür sorgt Ihr Briefpapier. Ältere .doc-Dateien vorher in Word unter
+    „Speichern unter → Word-Dokument (.docx)“ speichern.</p>
+</details>
+{% endblock %}

@@ -1,0 +1,71 @@
+# email. einfach. sicher. – wird von install.sh gestartet. Einstellungen bitte in der Weboberflaeche vornehmen.
+name: email-einfach-sicher
+
+# Protokolle begrenzen (sonst können sie mit der Zeit die Festplatte füllen)
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build: ./app
+    image: ees-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      EES_DATA: /data
+      EES_CADDY_DIR: /caddy
+      EES_CLAMAV_HOST: clamav
+    volumes:
+      - ./data:/data
+      - ./caddy:/caddy
+    networks: [internal]
+    logging: *logging
+    # Härtung: keine zusätzlichen Rechte, Dateisystem schreibgeschützt (außer Daten und /tmp)
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    # --watch: Caddy uebernimmt Aenderungen der Konfiguration (Domain, Zertifikat) automatisch
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
+    # Ports auf dem Server – frei waehlbar ueber EES_HTTP_PORT / EES_HTTPS_PORT in .env
+    ports:
+      - "${EES_HTTP_PORT:-80}:80"
+      - "${EES_HTTPS_PORT:-443}:443"
+      - "${EES_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [internal]
+    logging: *logging
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    profiles: [clamav]
+    volumes:
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - clamav_db:/var/lib/clamav
+    networks: [internal]
+    logging: *logging
+    security_opt: [no-new-privileges:true]
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:
+  clamav_db:

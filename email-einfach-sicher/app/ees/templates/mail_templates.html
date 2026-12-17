@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Vorlagen{% endblock %}
+{% block content %}
+<h1>Textvorlagen</h1>
+<p class="muted">Vorlagen für häufig verwendete Betreffzeilen und Nachrichten. Beim Erstellen einer Sendung oben rechts auswählbar.</p>
+<div class="grid g2">
+<div class="card">
+  <h2>{{ 'Vorlage bearbeiten' if cur else 'Neue Vorlage' }}</h2>
+  <form method="post" action="/templates">{% include "_csrf.html" %}
+    <input type="hidden" name="tid" value="{{ cur.id if cur else 0 }}">
+    <label>Name</label><input type="text" name="name" value="{{ cur.name if cur else '' }}" required>
+    <label>Betreff</label><input type="text" name="subject" value="{{ cur.subject if cur else '' }}">
+    <label>Nachricht</label><textarea name="body" rows="8">{{ cur.body if cur else '' }}</textarea>
+    <div class="actions"><button class="btn">Speichern</button>{% if cur %}<a class="btn sec" href="/templates">Abbrechen</a>{% endif %}</div>
+  </form>
+</div>
+<div class="card">
+  <h2>Vorhandene Vorlagen</h2>
+  {% for t in rows %}
+  <div class="check"><div style="flex:1"><strong>{{ t.name }}</strong><div class="small muted">{{ t.subject }}</div></div>
+    <a class="btn sec small" href="/templates?edit={{ t.id }}">Bearbeiten</a>
+    <form method="post" action="/templates/{{ t.id }}/delete" class="inline" data-confirm="Vorlage löschen?">{% include "_csrf.html" %}<button class="btn sec small">🗑</button></form></div>
+  {% else %}<p class="muted">Noch keine Vorlagen.</p>{% endfor %}
+</div>
+</div>
+{% endblock %}

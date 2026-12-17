@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% set inbound = p.kind in ('inbound', 'reply') %}
+{% set base = '/inbox/' ~ p.id if inbound else '/sent/' ~ p.id %}
+{% block title %}{{ p.subject or 'Sendung' }}{% endblock %}
+{% block content %}
+<div class="topline">
+  <div><a href="{{ '/inbox' if inbound else '/sent' }}" class="small">← zurück</a>
+  <h1>{{ p.subject or '(ohne Betreff)' }}</h1></div>
+  <div>
+    {% if p.kind == 'secure' %}<span class="pill secure">🔒 Vertraulich</span>
+    {% elif p.kind == 'transfer' %}<span class="pill transfer">📦 Dateien</span>
+    {% elif p.kind == 'reply' %}<span class="pill secure">↩ Sichere Antwort</span>
+    {% else %}<span class="pill">📥 Upload</span>{% endif %}
+    {% if p.status == 'active' %}<span class="pill ok">aktiv bis {{ p.expires_at|date }}</span>
+    {% else %}<span class="pill">{{ 'gelöscht' if p.status == 'deleted' else 'abgelaufen' }} am {{ p.deleted_at|date }}</span>{% endif %}
+  </div>
+</div>
+
+<div class="grid g2">
+<div>
+  <div class="card">
+    {% if inbound %}
+      <p><strong>Von:</strong> {% if p.ext_name %}{{ p.ext_name }} &lt;{{ p.ext_email }}&gt;{% else %}{{ p.ext_email }}{% endif %}<br>
+      <strong>Eingegangen:</strong> {{ p.created_at|date }}
+      {% if req %}<br><strong>Upload-Anfrage:</strong> {{ req.title or '(ohne Titel)' }}{% endif %}
+      {% if p.kind == 'reply' %}<br><strong>Antwort auf:</strong> <a href="/sent/{{ p.parent_id }}">ursprüngliche Nachricht</a>{% endif %}</p>
+    {% else %}
+      <p><strong>Von:</strong> {{ owner.name }} &lt;{{ owner.email }}&gt;<br>
+      <strong>Erstellt:</strong> {{ p.created_at|date }} · <strong>Sprache:</strong> {{ LANGS[p.lang] }}
+      {% if p.max_downloads %} · <strong>Max. Downloads:</strong> {{ p.max_downloads }}{% endif %}
+      {% if p.access_pw_hash %}<br>🔑 mit Download-Passwort geschützt{% endif %}</p>
+    {% endif %}
+    {% if p.status == 'active' and p.encrypted and not unlocked %}
+      <div class="flash info">🔒 Inhalte sind verschlüsselt. {% if p.kind == 'inbound' %}Geben Sie das Passwort ein, das Sie beim Erstellen der Upload-Anfrage festgelegt haben.{% elif p.kind == 'reply' %}Geben Sie das Passwort ein, das Sie für Ihre ursprüngliche Nachricht festgelegt haben.{% else %}Geben Sie das Passwort ein, das Sie beim Versand dieser Sendung festgelegt haben.{% endif %}</div>
+      <form method="post" action="{{ base }}/unlock" class="row">{% include "_csrf.html" %}
+        <input type="password" name="password" required placeholder="Passwort" autocomplete="off"><button class="btn shrink">Entsperren</button></form>
+    {% elif p.status == 'active' %}
+      <h3>Nachricht</h3>
+      {% if body %}<div class="msgbox">{{ body }}</div>{% else %}<p class="muted">(kein Text)</p>{% endif %}
+    {% endif %}
+  </div>
+
+  {% if files %}
+  <div class="card">
+    <h3>Dateien ({{ files|length }})</h3>
+    <ul class="filelist">
+    {% for f in files %}
+      <li><span class="icon">📄</span><span class="n">{{ f.name }}<br><span class="small muted">{{ f.size|size }}
+        {% if f.scan_status == 'clean' %} · <span class="pill ok">virengeprüft</span>{% elif f.scan_status == 'error' %} · <span class="pill warn" title="{{ f.scan_detail }}">nicht geprüft</span>{% endif %}
+        {% if not inbound %}{% for r in recipients %}{% set n = dl_counts.get((r.id, f.id), 0) %}{% if n %}<span class="dlinfo">⬇ {{ n }}× heruntergeladen von <span class="mail">{{ r.email }}</span></span>{% endif %}{% endfor %}{% endif %}</span></span>
+        {% if p.status == 'active' and unlocked %}<a class="btn sec small" href="{{ base }}/file/{{ f.id }}">⬇ Herunterladen</a>{% endif %}</li>
+    {% endfor %}
+    </ul>
+    {% if p.status == 'active' and unlocked and files|length > 1 %}<div class="actions"><a class="btn sec small" href="{{ base }}/zip">Alle als ZIP</a></div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if replies %}
+  <div class="card">
+    <h3>Antworten ({{ replies|length }})</h3>
+    {% for rp in replies %}
+      <div style="border-bottom:1px solid var(--line);padding:10px 0">
+        <strong>{{ rp.ext_email }}</strong> <span class="muted small">· {{ rp.created_at|date }} · {{ rp.n_files }} Datei(en)</span>
+        {% if rp.id in reply_bodies %}<div class="msgbox" style="margin-top:6px">{{ reply_bodies[rp.id] or '(kein Text)' }}</div>{% endif %}
+        <div><a class="small" href="/inbox/{{ rp.id }}">Öffnen →</a></div>
+      </div>
+    {% endfor %}
+    {% if not unlocked %}<p class="small muted">Zum Lesen der Antworten oben das Passwort eingeben.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div>
+  {% if not inbound %}
+  <div class="card">
+    <h3>Empfänger</h3>
+    {% for r in recipients %}
+      <div style="border-bottom:1px solid var(--line);padding:9px 0">
+        <strong>{{ r.email }}</strong>
+        {% if r.locked %}<span class="pill err">gesperrt</span>{% elif r.first_access_at %}<span class="pill ok">abgerufen {{ r.first_access_at|date }}</span>{% else %}<span class="pill">noch nicht abgerufen</span>{% endif %}
+        {% if p.status == 'active' %}
+        <div class="actions" style="margin-top:6px">
+          <input type="text" id="link{{ r.id }}" value="{{ base_url }}/d/{{ r.token }}" readonly class="mono small" style="flex:1 1 100%" title="Persönlicher Link dieses Empfängers">
+          <button type="button" class="btn sec small" data-copy="link{{ r.id }}">Link kopieren</button>
+          <form method="post" action="{{ base }}/resend/{{ r.id }}" class="inline">{% include "_csrf.html" %}<button class="btn sec small">Mail erneut senden</button></form>
+          {% if r.locked or r.failed_attempts %}<form method="post" action="{{ base }}/unlock-recipient/{{ r.id }}" class="inline">{% include "_csrf.html" %}<button class="btn sec small">Sperre aufheben</button></form>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if p.status == 'active' %}
+  <div class="card">
+    <h3>Aktionen</h3>
+    {% if not inbound %}
+    <form method="post" action="{{ base }}/extend" class="row">{% include "_csrf.html" %}
+      <div><label for="days">Verlängern um (Tage)</label><input type="number" id="days" name="days" value="7" min="1" max="{{ max_days }}"></div>
+      <button class="btn sec shrink">Verlängern</button></form>
+    {% endif %}
+    <form method="post" action="{{ base }}/delete" data-confirm="Sendung und alle Dateien jetzt endgültig löschen?" style="margin-top:14px">{% include "_csrf.html" %}
+      <button class="btn danger">🗑 Jetzt löschen</button></form>
+  </div>
+  {% else %}
+  <div class="card">
+    <h3>Eintrag entfernen</h3>
+    <p class="small muted">Dateien und Nachrichtentext sind bereits gelöscht. Übrig sind nur Betreff, Empfänger und Protokoll als Nachweis.
+      Wenn Sie diesen Nachweis nicht mehr brauchen, können Sie den Eintrag endgültig entfernen.</p>
+    <form method="post" action="{{ base }}/purge" data-confirm="Eintrag mit Empfängern und Protokoll endgültig entfernen? Das kann nicht rückgängig gemacht werden.">{% include "_csrf.html" %}
+      <button class="btn danger">🗑 Eintrag endgültig entfernen</button></form>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h3>Protokoll</h3>
+    <div class="tablewrap" style="max-height:420px;overflow:auto"><table class="list small log">
+      <tr><th>Zeit</th><th>Ereignis</th><th>Details</th></tr>
+      {% for e in events %}
+      {% set legacy_reply = p.kind == 'reply' and e.type == 'created' %}
+      {% set label = EVENT_LABELS['reply_received'] if legacy_reply else EVENT_LABELS.get(e.type, e.type) %}
+      <tr><td class="nowrap">{{ e.ts|date }}</td>
+        <td>{% if e.type in ('failed_pw', 'locked', 'mail_failed') %}<span class="pill err">{{ label }}</span>{% else %}{{ label }}{% endif %}</td>
+        <td class="small">{{ [e.r_email, e.f_name, None if legacy_reply else e.detail]|select|join(' · ') }}{% if e.ip %}<br><span class="muted">IP {{ e.ip }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+</div>
+</div>
+{% endblock %}

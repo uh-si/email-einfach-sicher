@@ -1,0 +1,24 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ T('upload_title') }}{% endblock %}
+{% block content %}
+{% set f = form|default({}) %}
+<div class="card">
+  <div class="portal-head"><h1>{{ req.title or T('upload_invite', sender=req.owner_name) }}</h1>
+    <div class="muted small">{{ T('upload_invite', sender=req.owner_name) }} · {{ req.owner_email }}</div></div>
+  {% set welcome = s['portal_welcome_' ~ lang] %}{% if welcome %}<p>{{ welcome }}</p>{% endif %}
+  {% if req.message %}<div class="msgbox">{{ req.message }}</div>{% endif %}
+  {% if req.pubkey %}<p class="small">🔒 {{ T('upload_encrypted', owner=req.owner_name) }}</p>{% endif %}
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/u/{{ tok }}">{% include "_csrf.html" %}
+    <div class="row">
+      <div><label for="n">{{ T('your_name') }}</label><input type="text" id="n" name="name" value="{{ f.name|default('') }}" required></div>
+      <div><label for="e">{{ T('your_email') }}</label><input type="email" id="e" name="email" value="{{ f.email|default(req.recipient_email or '') }}" required></div>
+    </div>
+    <label for="m">{{ T('message_optional') }}</label><textarea id="m" name="message" rows="4">{{ f.message|default('') }}</textarea>
+    <label>{{ T('files') }}</label>
+    {% with endpoint="/u/" ~ tok ~ "/uploads", label=T('choose_files'), wait_text=T('upload_wait'), max_gb=max_gb %}{% include "_uploader.html" %}{% endwith %}
+    <div class="actions"><button class="btn big" data-needs-uploads>{{ T('send') }}</button></div>
+  </form>
+  <p class="small muted">{{ T('valid_until') }}: {{ req.expires_at|date(lang) }}</p>
+</div>
+{% endblock %}

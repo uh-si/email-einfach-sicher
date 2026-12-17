@@ -1,0 +1,59 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ req.title }}{% endblock %}
+{% block content %}
+<script src="/static/js/sign.js?v={{ version }}" defer></script>
+<div class="card">
+  <div class="portal-head"><h1>{{ T('sign_heading', sender=req.owner_name) }}</h1>
+    <div class="muted small">{{ req.owner_email }}</div></div>
+  <h2 class="doctitle">{{ req.title }}</h2>
+  {% if req.sign_level == 'fes' %}<p><span class="pill ok">🔏 {{ T('sign_fes_badge') }}</span></p>{% endif %}
+  {% if req.status == 'signed' %}
+    <div class="flash ok">{{ T('sign_done', title=req.title, date=req.signed_at|date(lang)) }}</div>
+    {% if can_download %}<div class="actions"><a class="btn big" href="/s/{{ tok }}/document.pdf">⬇ {{ T('sign_download') }}</a></div>
+    <p class="small muted">{{ T('sign_copy_until', date=(req.signed_at + 30 * 86400)|date(lang)) }}</p>{% endif %}
+  {% elif req.status == 'declined' %}
+    <div class="flash info">{{ T('sign_was_declined') }}</div>
+  {% else %}
+    {% if req.message %}<div class="msgbox"><div class="small muted">{{ T('message') }}</div>{{ req.message }}</div>{% endif %}
+    <p class="small muted">{{ T('sign_until', date=req.expires_at|date(lang)) }} ·
+      <a href="/s/{{ tok }}/document.pdf">⬇ {{ T('sign_download_original') }}</a></p>
+  {% endif %}
+</div>
+
+{% if req.status == 'pending' %}
+<h2>{{ T('sign_pages', n=req.pages) }}</h2>
+<div class="signpages view"{% if req.placement %} data-showmark="{{ req.placement }}" data-label="✍ {{ T('sign_here') }}"{% endif %}>
+  {% for w, h in sizes %}
+  <div class="signpage" data-page="{{ loop.index0 }}" style="aspect-ratio: {{ '%.2f'|format(w) }} / {{ '%.2f'|format(h) }}">
+    <img src="/s/{{ tok }}/page/{{ loop.index0 }}.png" alt="{{ T('sign_page', n=loop.index) }}" loading="lazy" draggable="false">
+    <span class="pno">{{ T('sign_page', n=loop.index) }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" id="unterschreiben">
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/s/{{ tok }}/sign" data-signform data-err-name="{{ T('sign_name_missing') }}"
+        data-err-sig="{{ T('sign_missing') }}" data-err-consent="{{ T('sign_consent_missing') }}">{% include "_csrf.html" %}
+    <label for="sname">{{ T('sign_your_name') }}</label>
+    <input type="text" id="sname" name="name" value="{{ req.signer_name }}" maxlength="200" required autocomplete="name">
+    <label>{{ T('sign_draw') }}</label>
+    <canvas class="sigcanvas" aria-label="{{ T('sign_draw') }}"></canvas>
+    <input type="hidden" name="signature" value="">
+    <div class="actions"><button type="button" class="btn sec small" data-sigclear>{{ T('sign_clear') }}</button></div>
+    <p class="small muted">{{ T('sign_placed') if req.placement else T('sign_sheet') }}</p>
+    <label class="inline consent"><input type="checkbox" name="consent" value="1" required> {{ consent }}</label>
+    <div class="actions"><button class="btn big">✍ {{ T('sign_submit') }}</button></div>
+    <p class="small muted">{{ T('sign_fes_info') if req.sign_level == 'fes' else T('sign_legal') }}</p>
+  </form>
+  <details class="decline">
+    <summary>{{ T('sign_decline_toggle') }}</summary>
+    <form method="post" action="/s/{{ tok }}/decline" data-confirm="{{ T('sign_decline_toggle') }}?">{% include "_csrf.html" %}
+      <label for="reason">{{ T('sign_decline_reason') }}</label>
+      <textarea id="reason" name="reason" rows="3" maxlength="2000"></textarea>
+      <div class="actions"><button class="btn sec">{{ T('sign_decline_submit') }}</button></div>
+    </form>
+  </details>
+</div>
+{% endif %}
+{% endblock %}

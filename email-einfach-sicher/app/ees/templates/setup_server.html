@@ -1,0 +1,71 @@
+{% extends "center_base.html" %}
+{% block title %}Einrichtung – Schritt 1{% endblock %}
+{% block boxclass %}wide{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="steps"><span class="on"></span><span></span><span></span></div>
+  <h1>Willkommen! Schritt 1 von 3: Server-Adresse</h1>
+  <p>Unter welcher Adresse soll dieser Server erreichbar sein? Empfänger erhalten Links zu dieser Adresse.</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  {% if scheme == "http" %}<div class="flash info">Sie rufen den Assistenten über <strong>{{ host }}</strong> auf.
+    Die Verbindung ist noch unverschlüsselt. Geben Sie hier deshalb noch keine Passwörter ein. Das Administratorkonto legen
+    Sie im nächsten Schritt über die verschlüsselte Adresse an.</div>{% endif %}
+
+  <details {% if not v.domain %}open{% endif %}>
+    <summary>Vorbereitung: DNS-Eintrag und Firewall</summary>
+    <ol class="guide">
+      <li>Legen Sie bei Ihrem Domain-Anbieter einen <strong>A-Eintrag</strong> an, z. B.
+        <code>transfer</code> → <code>{{ host if host else 'IP-Adresse dieses Servers' }}</code>.
+        Daraus ergibt sich die Adresse <code>transfer.ihre-domain.de</code>.</li>
+      <li>Geben Sie in der Firewall bzw. im Router die Ports <strong>{{ ports.http }}</strong> (HTTP) und <strong>{{ ports.https }}</strong> (HTTPS, TCP) zu
+        diesem Server frei. Der HTTP-Port wird für das kostenlose Let's-Encrypt-Zertifikat benötigt.</li>
+      <li>Warten Sie einige Minuten, bis der DNS-Eintrag aktiv ist, und prüfen Sie ihn mit der Schaltfläche unten.</li>
+    </ol>
+  </details>
+
+  <form method="post" action="/setup/server">
+    {% include "_csrf.html" %}
+    <label for="code">Einrichtungscode</label>
+    <input type="text" id="code" name="setup_code" required autocomplete="off" class="mono" placeholder="wird vom Installationsprogramm angezeigt">
+    <div class="hint">Steht am Ende der Ausgabe von <code>install.sh</code> und in der Datei <code>/opt/email-einfach-sicher/.env</code>.</div>
+
+    <h3>Wie soll HTTPS bereitgestellt werden?</h3>
+    {% set tls = form_tls|default(v.tls_mode) %}
+    <div class="modes" data-switch="tls_mode">
+      <label class="mode"><input type="radio" name="tls_mode" value="auto" {{ 'checked' if tls != 'proxy' }}>
+        <strong>🔒 Automatisch (empfohlen)</strong><span class="muted small">Ein kostenloses Zertifikat von Let's Encrypt wird automatisch beantragt und verlängert.</span></label>
+      <label class="mode"><input type="radio" name="tls_mode" value="proxy" {{ 'checked' if tls == 'proxy' }}>
+        <strong>🔁 Eigener Reverse-Proxy</strong><span class="muted small">Für Fortgeschrittene: HTTPS wird bereits von einem vorgeschalteten System (z. B. nginx, Firewall) erledigt.</span></label>
+    </div>
+
+    <div data-show-tls_mode="auto">
+      <label for="domain">Domain für diesen Server</label>
+      <input type="text" id="domain" name="domain" value="{{ form_domain|default(v.domain) }}" placeholder="z. B. transfer.ihre-domain.de" data-req="1" autocomplete="off">
+      <label for="acme">E-Mail für Let's Encrypt (optional)</label>
+      <input type="email" id="acme" name="acme_email" value="{{ form_email|default(v.acme_email) }}" placeholder="admin@ihre-domain.de">
+      <div class="hint">Let's Encrypt schickt an diese Adresse Hinweise, falls es Probleme mit dem Zertifikat gibt.</div>
+      <details {% if ports.https != 443 or ports.http != 80 %}open{% endif %}>
+        <summary>Ports (nur ändern, wenn 80/443 belegt sind)</summary>
+        <p class="small">Dieser Server lauscht auf <strong>HTTP-Port {{ ports.http }}</strong> und <strong>HTTPS-Port {{ ports.https }}</strong>
+          (festgelegt bei der Installation, änderbar mit dem Installationsprogramm).</p>
+        <label for="pport">Öffentlicher HTTPS-Port (so wie er aus dem Internet erreichbar ist)</label>
+        <input type="number" id="pport" name="public_https_port" min="1" max="65535" value="{{ form_port|default(ports.public, true) }}" style="max-width:160px">
+        <div class="hint">Steht in den Links an die Empfänger, z. B. <code>https://transfer.ihre-domain.de:8443/…</code>.
+          Für das Let's-Encrypt-Zertifikat muss aus dem Internet <strong>Port 80 oder Port 443</strong> zu diesem Server weitergeleitet sein
+          (z. B. im Router: extern 80 → Server-Port {{ ports.http }}). Ist beides nicht möglich, nutzen Sie die Option „Eigener Reverse-Proxy“.</div>
+      </details>
+    </div>
+    <div data-show-tls_mode="proxy">
+      <label for="purl">Öffentliche Adresse</label>
+      <input type="url" id="purl" name="public_url" value="{{ form_public_url|default(v.public_url) }}" placeholder="https://transfer.ihre-domain.de" data-req="1">
+      <div class="hint">Leiten Sie Ihren Proxy auf Port {{ ports.http }} (HTTP) dieses Servers weiter. Der Proxy muss große Uploads (Request-Body ohne Limit)
+        und lange Laufzeiten erlauben.</div>
+    </div>
+    <div class="actions">
+      <button class="btn big">Speichern und weiter</button>
+      <button class="btn sec" formaction="/setup/dns-check" formnovalidate>DNS-Eintrag prüfen</button>
+    </div>
+  </form>
+  {% if dns %}<div class="flash {{ 'ok' if dns.ok else 'warn' }}" style="margin-top:14px">{{ dns.text }}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>email. einfach. sicher. – Installationsprogramm</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="logo.svg" alt=""><div><b>email. einfach. sicher.</b><span>Installation &amp; Verwaltung</span></div></div>
+  <div class="conn" id="connInfo" hidden>
+    <span class="dot"></span><span id="connText"></span>
+    <button class="btn ghost small" id="btnDisconnect">Trennen</button>
+  </div>
+  <button class="btn ghost small" id="btnQuit" title="Installationsprogramm beenden">Beenden</button>
+</header>
+
+<!-- ============================================================ Verbinden -->
+<main id="viewConnect" class="center">
+  <section class="card narrow">
+    <h1>Mit dem Server verbinden</h1>
+    <p class="muted">Geben Sie die Zugangsdaten Ihres Ubuntu-Servers ein. Die Verbindung erfolgt verschlüsselt über SSH.
+      Ihr Passwort wird nicht gespeichert.</p>
+    <form id="formConnect" autocomplete="on">
+      <div class="row">
+        <label class="grow">IP-Adresse oder Name des Servers
+          <input name="host" required placeholder="z. B. 203.0.113.10" autocomplete="on"></label>
+        <label class="w90">SSH-Port
+          <input name="port" type="number" min="1" max="65535" value="22"></label>
+      </div>
+      <label>Benutzername
+        <input name="user" required placeholder="z. B. admin" autocomplete="username"></label>
+      <label>Passwort
+        <input name="password" type="password" autocomplete="current-password"></label>
+      <details>
+        <summary>Erweitert: Anmeldung mit SSH-Schlüssel</summary>
+        <label>Privater Schlüssel (Datei)
+          <input type="file" id="keyFile"></label>
+        <p class="hint">Ist der Schlüssel mit einer Passphrase geschützt, diese oben als Passwort eintragen. Für Administrator-Befehle (sudo)
+          wird ggf. zusätzlich das Benutzerpasswort benötigt – dann bitte die Anmeldung per Passwort verwenden.</p>
+      </details>
+      <div class="msg error" id="connectError" hidden></div>
+      <button class="btn primary big" type="submit" id="btnConnect">Verbinden</button>
+    </form>
+  </section>
+  <p class="muted small center-text">Version <span id="bundledVersion"></span> · Das Programm läuft nur auf diesem Rechner (127.0.0.1).</p>
+</main>
+
+<!-- ============================================================ Hauptansicht -->
+<main id="viewMain" hidden>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Übersicht</button>
+    <button data-tab="install">Installieren &amp; Update</button>
+    <button data-tab="backup" data-need="installed">Sicherung</button>
+    <button data-tab="ports" data-need="installed">Ports</button>
+    <button data-tab="extras" data-need="installed">Erweiterungen</button>
+    <button data-tab="maint" data-need="installed">Wartung</button>
+  </nav>
+
+  <!-- Übersicht -->
+  <section class="tab" id="tab-overview">
+    <div id="jobBanner" class="msg warn" hidden>
+      Auf dem Server läuft gerade ein Vorgang: <b id="jobBannerTitle"></b>
+      <button class="btn small" id="btnAttach">Fortschritt anzeigen</button>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Server</h2>
+        <dl class="kv">
+          <dt>System</dt><dd id="iOs"></dd>
+          <dt>Rechnername</dt><dd id="iHost"></dd>
+          <dt>IP-Adressen</dt><dd id="iIps"></dd>
+          <dt>Arbeitsspeicher</dt><dd id="iRam"></dd>
+          <dt>Festplatte</dt><dd id="iDisk"></dd>
+        </dl>
+        <div id="sysWarn"></div>
+      </div>
+      <div class="card">
+        <h2>Anwendung</h2>
+        <div id="notInstalled" hidden>
+          <p>Die Anwendung ist auf diesem Server noch <b>nicht installiert</b>.</p>
+          <button class="btn primary" data-goto="install">Jetzt installieren</button>
+        </div>
+        <div id="installedBox" hidden>
+          <dl class="kv">
+            <dt>Status</dt><dd id="iRunning"></dd>
+            <dt>Version</dt><dd id="iVersion"></dd>
+            <dt>Adresse</dt><dd id="iUrl"></dd>
+            <dt>Ports</dt><dd id="iPorts"></dd>
+            <dt>Virenscanner</dt><dd id="iClam"></dd>
+            <dt>Tägl. Sicherung</dt><dd id="iAutoBackup"></dd>
+            <dt>Gespeicherte Daten</dt><dd id="iData"></dd>
+          </dl>
+          <div id="updateHint"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="setupBox" hidden>
+      <h2>Nächster Schritt: Einrichtung im Browser</h2>
+      <p>Öffnen Sie den Einrichtungsassistenten und geben Sie dort den Einrichtungscode ein.
+        Im Assistenten legen Sie die Domain, das Zertifikat und Ihr Administratorkonto fest.</p>
+      <div class="setupcode"><span>Einrichtungscode</span><b id="setupCode"></b><button class="btn small" data-copy="setupCode">Kopieren</button></div>
+      <div id="setupLinks" class="links"></div>
+    </div>
+  </section>
+
+  <!-- Installieren / Update -->
+  <section class="tab" id="tab-install" hidden>
+    <div class="card" id="installCard" hidden>
+      <h2>Anwendung installieren</h2>
+      <ul class="checks" id="reqChecks"></ul>
+      <h3>Ports</h3>
+      <p class="muted">Standard ist 80 (HTTP) und 443 (HTTPS). Sind diese auf dem Server bereits belegt, wählen Sie andere,
+        z. B. 8080 und 8443.</p>
+      <div class="row">
+        <label class="w140">HTTP-Port <input id="instHttp" type="number" min="1" max="65535" value="80"></label>
+        <label class="w140">HTTPS-Port <input id="instHttps" type="number" min="1" max="65535" value="443"></label>
+        <button class="btn" id="btnCheckInstPorts" type="button">Ports prüfen</button>
+      </div>
+      <div id="instPortResult"></div>
+      <div class="hint" id="instPortHint" hidden>
+        Hinweis: Für ein automatisches Let's-Encrypt-Zertifikat muss die Domain aus dem Internet über Port 80 oder 443 erreichbar sein.
+        Richten Sie dazu im Router eine Weiterleitung ein (z. B. extern 443 → Server <span class="ph-https"></span>, extern 80 → Server <span class="ph-http"></span>).
+      </div>
+      <button class="btn primary big" id="btnInstall">Installation starten</button>
+    </div>
+    <div class="card" id="updateCard" hidden>
+      <h2>Update</h2>
+      <dl class="kv">
+        <dt>Installiert</dt><dd id="uInstalled"></dd>
+        <dt>In diesem Programm</dt><dd id="uBundled"></dd>
+      </dl>
+      <div id="updateState"></div>
+      <button class="btn primary" id="btnUpdateBundled">Auf Version <span class="v-bundled"></span> aktualisieren</button>
+      <h3>Andere Version einspielen</h3>
+      <p class="muted">Haben Sie eine neuere ZIP-Datei von email. einfach. sicher. heruntergeladen, wählen Sie sie hier aus.</p>
+      <div class="row">
+        <input type="file" id="pkgFile" accept=".zip,.tar.gz,.tgz">
+        <button class="btn" id="btnUpdateUploaded" disabled>Diese Version einspielen</button>
+      </div>
+      <div id="pkgInfo"></div>
+      <p class="hint">Vor jedem Update wird automatisch eine Konfigurationssicherung angelegt. Daten und Einstellungen bleiben erhalten.</p>
+    </div>
+  </section>
+
+  <!-- Sicherung -->
+  <section class="tab" id="tab-backup" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>Sicherung erstellen</h2>
+        <p><b>Konfigurationssicherung</b> – das Unverzichtbare, klein: Hauptschlüssel (<code>.env</code>), Datenbank mit Benutzern,
+          Einstellungen, Adressbuch, Vorlagen und Protokoll, Logo und Webserver-Konfiguration.</p>
+        <button class="btn primary" data-job="backup" data-args='["config"]'>Konfiguration sichern</button>
+        <p><b>Vollsicherung</b> – zusätzlich alle aktuell bereitgestellten Dateien (kann groß sein).</p>
+        <button class="btn" data-job="backup" data-args='["full"]'>Vollsicherung erstellen</button>
+        <p class="hint">Laden Sie Sicherungen auf Ihren PC herunter. Ohne die Datei <code>.env</code> aus der Sicherung lassen sich
+          die verschlüsselten Daten nicht wiederherstellen – sie ist in jeder Sicherung enthalten. Bewahren Sie Sicherungen deshalb
+          sicher auf.</p>
+      </div>
+      <div class="card">
+        <h2>Tägliche Sicherung</h2>
+        <p>Legt jeden Tag automatisch eine Sicherung auf dem Server an (Aufbewahrung 7 Tage).</p>
+        <div class="row">
+          <label class="w140">Uhrzeit <input id="abTime" type="time" value="02:30"></label>
+          <label>Umfang
+            <select id="abMode"><option value="config">Konfiguration (empfohlen, klein)</option>
+              <option value="full">Vollsicherung inkl. Dateien</option></select></label>
+          <span id="abState" class="pill"></span>
+        </div>
+        <p class="hint">Eine tägliche Vollsicherung braucht bis zum Siebenfachen des Datenbestands an Speicherplatz.
+          Sicherungen liegen auf demselben Server – laden Sie regelmäßig eine auf Ihren PC herunter.</p>
+        <div class="row">
+          <button class="btn primary" id="btnAbOn">Einschalten</button>
+          <button class="btn" id="btnAbOff">Ausschalten</button>
+        </div>
+        <h2 class="mt">Wiederherstellen vom PC</h2>
+        <p>Sicherungsdatei (<code>sicherung-….tar.gz</code>) auswählen. So ziehen Sie auch auf einen neuen Server um:
+          dort zuerst die Anwendung installieren, dann die Sicherung einspielen.</p>
+        <div class="row">
+          <input type="file" id="restoreFile" accept=".gz,.tgz">
+          <button class="btn danger" id="btnRestoreUpload" disabled>Hochladen &amp; wiederherstellen</button>
+        </div>
+        <div id="restoreProgress"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Sicherungen auf dem Server <button class="btn small ghost" id="btnReloadBackups">Aktualisieren</button></h2>
+      <table class="list"><thead><tr><th>Datei</th><th>Art</th><th>Datum</th><th>Größe</th><th></th></tr></thead>
+        <tbody id="backupList"><tr><td colspan="5" class="muted">Wird geladen …</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <!-- Ports -->
+  <section class="tab" id="tab-ports" hidden>
+    <div class="card narrow-left">
+      <h2>Ports ändern</h2>
+      <p>Aktuell: HTTP <b id="pCurHttp"></b>, HTTPS <b id="pCurHttps"></b></p>
+      <div class="row">
+        <label class="w140">HTTP-Port <input id="pHttp" type="number" min="1" max="65535"></label>
+        <label class="w140">HTTPS-Port <input id="pHttps" type="number" min="1" max="65535"></label>
+        <button class="btn" id="btnCheckPorts" type="button">Prüfen</button>
+      </div>
+      <div id="portResult"></div>
+      <button class="btn primary" id="btnApplyPorts">Ports übernehmen</button>
+      <div class="hint">
+        <p><b>Was passiert?</b> Die Anwendung wird kurz neu gestartet und ist danach unter den neuen Ports erreichbar. Eine aktive Firewall (ufw)
+          wird automatisch angepasst. Die Links in Mails verwenden den HTTPS-Port – liegt davor ein Router mit anderer Weiterleitung,
+          stellen Sie den öffentlichen Port in der Weboberfläche unter <i>Einstellungen → Server &amp; Domain</i> ein.</p>
+        <p><b>Let's Encrypt:</b> Das Zertifikat kann nur ausgestellt werden, wenn die Domain aus dem Internet über Port 80 oder 443
+          erreichbar ist (ggf. per Router-Weiterleitung auf die hier gewählten Ports).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Erweiterungen -->
+  <section class="tab" id="tab-extras" hidden>
+    <div class="grid">
+      <div class="card ext">
+        <h2>Virenscanner (ClamAV)</h2>
+        <p>Prüft Dateien, die Externe hochladen. Benötigt ca. 2 GB Arbeitsspeicher.</p>
+        <span class="pill" id="xClam"></span>
+        <div class="row"><button class="btn primary" data-job="clamav" data-args='["on"]'>Einschalten</button>
+          <button class="btn" data-job="clamav" data-args='["off"]'>Ausschalten</button></div>
+      </div>
+      <div class="card ext">
+        <h2>Automatische Sicherheitsupdates</h2>
+        <p>Ubuntu installiert Sicherheitsupdates selbstständig (unattended-upgrades). Empfohlen.</p>
+        <span class="pill" id="xUpd"></span>
+        <div class="row"><button class="btn primary" data-job="autoupdates" data-args='["on"]'>Einschalten</button>
+          <button class="btn" data-job="autoupdates" data-args='["off"]'>Ausschalten</button></div>
+      </div>
+      <div class="card ext">
+        <h2>Firewall</h2>
+        <p>Sperrt alle Ports außer SSH und der Weboberfläche (ufw). Der SSH-Zugang bleibt erreichbar.</p>
+        <span class="pill" id="xFw"></span>
+        <div class="row"><button class="btn primary" data-job="firewall" data-args='["on"]'>Einschalten</button>
+          <button class="btn" data-job="firewall" data-args='["off"]'>Ausschalten</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wartung -->
+  <section class="tab" id="tab-maint" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>Dienste</h2>
+        <p>Startet die Anwendung, den Webserver und ggf. den Virenscanner neu.</p>
+        <button class="btn" data-job="restart">Neu starten</button>
+        <a class="btn" id="btnOpenWeb" target="_blank" rel="noopener">Weboberfläche öffnen</a>
+      </div>
+      <div class="card">
+        <h2>Benutzer-Notfälle</h2>
+        <p>Wenn ein Administrator sein Passwort oder Smartphone verloren hat.</p>
+        <label>E-Mail-Adresse des Benutzers <input id="mEmail" type="email" placeholder="name@ihre-domain.de"></label>
+        <div class="row">
+          <button class="btn" data-query="reset-link">Link zum Passwort setzen</button>
+          <button class="btn" data-query="reset-2fa">2FA zurücksetzen</button>
+          <button class="btn" data-query="unlock">Sperre aufheben</button>
+        </div>
+        <pre class="out" id="mOut" hidden></pre>
+        <button class="btn small ghost" data-query="users">Alle Benutzer anzeigen</button>
+      </div>
+      <div class="card">
+        <h2>Notfallzugang über IP-Adresse</h2>
+        <p>Ist die Weboberfläche nicht mehr erreichbar (z. B. nach Eingabe einer falschen Domain), wird sie zusätzlich unter
+          <code>http://IP-Adresse</code> freigeschaltet. Nur im eigenen Netz verwenden (unverschlüsselt). Melden Sie sich dort an und korrigieren Sie unter
+          <i>Einstellungen → Server &amp; Domain</i> die Adresse. Beim Speichern wird der Notfallzugang automatisch wieder entfernt.</p>
+        <label>IP-Adresse des Servers <input id="ipAccess" placeholder="z. B. 192.168.1.20"></label>
+        <button class="btn" id="btnIpAccess">Notfallzugang freischalten</button>
+        <div id="ipAccessOut"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Protokoll <button class="btn small ghost" id="btnLogs">Laden</button></h2>
+      <pre class="log" id="logsOut">Auf „Laden“ klicken, um die letzten Meldungen anzuzeigen.</pre>
+    </div>
+  </section>
+</main>
+
+<!-- ============================================================ Dialoge -->
+<dialog id="dlgTrust">
+  <h2 id="trustTitle">Neuer Server</h2>
+  <p id="trustText"></p>
+  <p class="fp" id="trustFp"></p>
+  <div class="row end">
+    <button class="btn" value="cancel" id="trustNo">Abbrechen</button>
+    <button class="btn primary" id="trustYes">Vertrauen &amp; verbinden</button>
+  </div>
+</dialog>
+
+<dialog id="dlgJob" class="wide">
+  <h2 id="jobTitle"></h2>
+  <div class="jobstate" id="jobState"><span class="spinner"></span> Läuft …</div>
+  <pre class="log" id="jobLog"></pre>
+  <div id="jobResult"></div>
+  <div class="row end">
+    <button class="btn primary" id="jobClose" disabled>Schließen</button>
+  </div>
+</dialog>
+
+<dialog id="dlgConfirm">
+  <h2 id="cfTitle"></h2>
+  <p id="cfText"></p>
+  <div class="row end">
+    <button class="btn" id="cfNo">Abbrechen</button>
+    <button class="btn danger" id="cfYes">OK</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

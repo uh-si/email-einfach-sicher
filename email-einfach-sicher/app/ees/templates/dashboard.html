@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Übersicht{% endblock %}
+{% block content %}
+<div class="topline"><h1>Hallo {{ user.name }}</h1>
+  <div class="actions" style="margin:0"><a class="btn" href="/compose?mode=transfer">📦 Dateien senden</a>
+  <a class="btn accent" href="/compose?mode=secure">🔒 Vertrauliche Nachricht</a></div></div>
+{% if user.is_admin and not s.mail_test_ok %}
+<div class="flash warn">Die Einrichtung ist noch nicht abgeschlossen. <a href="/admin/system">Zur Checkliste →</a></div>
+{% endif %}
+{% if expiry_warning %}<div class="flash warn">{{ expiry_warning }} <a href="/admin/settings?tab=mail">Einstellungen →</a></div>{% endif %}
+{% if not s.enforce_2fa and not s.skip_twofa and not user.totp_enabled %}
+<div class="flash info">Tipp: Schützen Sie Ihr Konto mit der <a href="/profile/2fa">Zwei-Faktor-Anmeldung</a>.</div>
+{% endif %}
+<div class="grid g4">
+  <div class="stat"><div class="num">{{ stats.active }}</div><div class="lbl">aktive Sendungen</div></div>
+  <div class="stat"><div class="num">{{ stats.transfers }}</div><div class="lbl">Dateisendungen gesamt</div></div>
+  <div class="stat"><div class="num">{{ stats.secure }}</div><div class="lbl">vertrauliche Nachrichten</div></div>
+  <div class="stat"><div class="num"><a href="/inbox">{{ unread }}</a></div><div class="lbl">ungelesen im Eingang</div></div>
+</div>
+<h2>Letzte Sendungen</h2>
+{% if recent %}
+<div class="tablewrap"><table class="list">
+  <tr><th>Art</th><th>Betreff</th><th>Abgerufen</th><th>Erstellt</th><th>Status</th></tr>
+  {% for p in recent %}
+  <tr><td><span class="pill {{ p.kind }}">{{ 'Vertraulich' if p.kind == 'secure' else 'Dateien' }}</span></td>
+    <td><a href="/sent/{{ p.id }}">{{ p.subject or '(ohne Betreff)' }}</a></td>
+    <td>{{ p.n_opened }} / {{ p.n_rcpt }}</td>
+    <td class="nowrap">{{ p.created_at|date }}</td>
+    <td>{% if p.status == 'active' %}<span class="pill ok">bis {{ p.expires_at|date }}</span>{% else %}<span class="pill">gelöscht</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% if n_inactive %}
+<form method="post" action="/sent/purge" class="purgebar" data-confirm="{{ 'Den gelöschten bzw. abgelaufenen Eintrag' if n_inactive == 1 else n_inactive ~ ' gelöschte bzw. abgelaufene Einträge' }} endgültig entfernen? Damit verschwinden auch Empfänger und Protokoll (Nachweis des Abrufs).">{% include "_csrf.html" %}
+  <span class="small muted">{{ n_inactive }} {{ 'gelöschter bzw. abgelaufener Eintrag' if n_inactive == 1 else 'gelöschte bzw. abgelaufene Einträge' }}</span>
+  <button class="btn sec small">🗑 Gelöschte Einträge entfernen</button></form>
+{% endif %}
+{% else %}
+<div class="card muted">Noch keine Sendungen. Legen Sie oben los!</div>
+{% endif %}
+{% if usage %}
+<h2>Speicher</h2>
+<div class="card"><div class="meter {{ 'hi' if usage.percent >= s.storage_warn_percent }}"><span style="width:{{ usage.percent }}%"></span></div>
+  <span class="small muted">{{ usage.percent }} % belegt · frei: {{ usage.free|size }} · davon {{ s.brand_name }}: {{ usage.app|size }}</span></div>
+{% endif %}
+{% endblock %}

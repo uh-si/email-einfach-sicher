@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+email-einfach-sicher/dist/
+email-einfach-sicher/installer/payload/
+installer-programme/
+*.exe

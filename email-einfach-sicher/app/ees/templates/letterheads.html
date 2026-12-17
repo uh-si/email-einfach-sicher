@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Briefköpfe{% endblock %}
+{% block content %}
+<div class="topline"><h1>Briefköpfe</h1><a class="btn sec" href="/documents">← Dokumente</a></div>
+<p class="muted">Ein Briefkopf bestimmt, wie Ihre Briefe aussehen: Name und Anschrift des Absenders, Logo, Farbe, Fußzeile und
+  Informationsblock. Legen Sie beliebig viele an – z. B. einen privaten und einen geschäftlichen – und wählen Sie im Brief
+  den passenden aus.</p>
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar, deshalb fehlen die Vorschaubilder.</div>{% endif %}
+
+{% if rows %}
+<div class="lhtiles">
+  {% for r in rows %}
+  <div class="lhtile">
+    <a class="thumb" href="/documents/letterheads/{{ r.id }}"><img src="/documents/letterheads/{{ r.id }}/preview.png?v={{ r.v }}" alt="Vorschau {{ r.name }}" loading="lazy"></a>
+    <div class="t"><strong>{{ r.name }}</strong>
+      <div class="small">
+        {% if r.id == my_default %}<span class="pill ok">Mein Standard</span>{% endif %}
+        {% if r.id == all_default %}<span class="pill">Standard für alle</span>{% endif %}
+        {% if r.shared %}<span class="pill">für alle{% if r.owner_id != user.id %} · von {{ r.owner_name }}{% endif %}</span>{% endif %}
+        {% if r.has_bg %}<span class="pill">eigenes Briefpapier</span>{% endif %}
+      </div></div>
+    <div class="a">
+      <a class="btn small" href="/documents/letterheads/{{ r.id }}">{{ '✏️ Gestalten' if (r.owner_id == user.id or (r.shared and user.is_admin)) else '👁 Ansehen' }}</a>
+      {% if r.id != my_default %}<form method="post" action="/documents/letterheads/{{ r.id }}/default" class="inline">{% include "_csrf.html" %}<button class="btn sec small" title="Für meine neuen Briefe verwenden">★ Mein Standard</button></form>{% endif %}
+      <form method="post" action="/documents/letterheads/{{ r.id }}/duplicate" class="inline">{% include "_csrf.html" %}<button class="btn sec small">Kopie</button></form>
+      {% if r.owner_id == user.id or (r.shared and user.is_admin) %}<form method="post" action="/documents/letterheads/{{ r.id }}/delete" class="inline" data-confirm="Briefkopf „{{ r.name }}“ löschen?">{% include "_csrf.html" %}<button class="btn sec small">🗑</button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card muted">Noch kein eigener Briefkopf. Bis dahin erhalten Briefe den Standard-Briefkopf mit dem Logo aus dem Branding.</div>
+{% endif %}
+
+<h2>Neuen Briefkopf anlegen</h2>
+<p class="muted small">Wählen Sie ein Design als Ausgangspunkt. Name, Anschrift, Logo, Farbe und alles Weitere passen Sie danach an.</p>
+<div class="lhtiles designs">
+  {% for key, d in designs.items() %}
+  <form method="post" action="/documents/letterheads/new" class="lhtile">{% include "_csrf.html" %}
+    <input type="hidden" name="design" value="{{ key }}">
+    <button class="thumb" title="Mit dem Design „{{ d.label }}“ beginnen"><img src="/documents/letterheads/design/{{ key }}.png" alt="Design {{ d.label }}" loading="lazy"></button>
+    <div class="t"><strong>{{ d.label }}</strong><div class="small muted">{{ d.desc }}</div></div>
+    <div class="a"><button class="btn small">+ Mit „{{ d.label }}“ beginnen</button></div>
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Parameter: endpoint, kept (Liste bereits fertiger Uploads), label #}
+<div data-uploader data-endpoint="{{ endpoint }}" data-wait="{{ wait_text|default('Bitte warten, bis alle Uploads abgeschlossen sind.') }}">
+  <input type="hidden" name="upload_ids" value="">
+  <input type="file" multiple hidden>
+  <div class="drop" tabindex="0" role="button">📁 <strong>{{ label|default('Dateien auswählen oder hierher ziehen') }}</strong>
+    {% if max_gb %}<div class="small">max. {{ max_gb }} GB pro Datei</div>{% endif %}</div>
+  <ul class="uplist">
+    {% for k in kept|default([]) %}<li data-id="{{ k.id }}"><span class="n">{{ k.name }} ({{ k.size|size }})</span><span class="st ok">✓ hochgeladen</span><button type="button" title="Entfernen">✕</button><div class="bar"><span style="width:100%"></span></div></li>{% endfor %}
+  </ul>
+</div>

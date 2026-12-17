@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>{{ doc.title }}</title>
+{#- Briefe nach DIN 5008 (Form B). Maße in mm ab Blattrand. Kopfbereich je nach Design (lh.design).
+    bare = nur Briefkopf ohne Inhalt (Hintergrund für den Editor). -#}
+{%- set d = lh.design if head else '' -%}
+{%- set accent = lh.color or '#0b6bcb' -%}
+<style>
+{{ css|safe }}
+@page { size: A4; margin: 25mm 20mm {{ '28mm' if footer else '20mm' }} 25mm;
+  {% if footer %}@bottom-center { content: element(pfooter); vertical-align: top; padding-top: 4mm; width: 165mm; }{% endif %}
+  {% if meta.page_numbers and not bare %}{% if footer or layout == 'letter' %}@top-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8.5pt; color: #333; vertical-align: bottom; padding-bottom: 6mm; }
+  {% else %}@bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8.5pt; color: #333; }{% endif %}{% endif %}
+}
+@page :first { {% if layout == 'letter' or head %}margin-top: 0;{% endif %}
+  {% if meta.page_numbers and (footer or layout == 'letter') %}@top-right { content: none; }{% endif %} }
+img { image-rendering: crisp-edges; } /* PDF/A verbietet /Interpolate true */
+html { font-family: {{ font|safe }}; font-size: {{ font_size }}pt; line-height: 1.35; color: #000; }
+body { margin: 0; }
+.head { position: relative; margin-left: -25mm; width: 210mm; }
+.letter .head { height: 98.46mm; }
+.plain .head { height: 45mm; }
+.hfont { font-family: {{ head_font|safe }}; }
+/* Logo */
+.logo { position: absolute; top: 10mm; max-width: 80mm; }
+.logo.right { right: 20mm; text-align: right; } .logo.left { left: 25mm; text-align: left; }
+.logo.center { left: 0; right: 0; max-width: none; text-align: center; }
+.logo img.custom { max-height: 24mm; max-width: 80mm; }
+.logo table { border-collapse: collapse; display: inline-table; }
+.logo td { padding: 0; vertical-align: middle; text-align: left; }
+.logo img.icon { width: 13mm; height: 13mm; margin-right: 3mm; }
+.logo .n { font-family: Arial, 'Liberation Sans', sans-serif; font-size: 17pt; font-weight: bold; color: #0f172a; line-height: 1.1; }
+.logo .d { font-family: Arial, 'Liberation Sans', sans-serif; font-size: 9.5pt; font-weight: bold; color: {{ accent }}; }
+/* Klassisch ohne Logo: Name oben rechts */
+.kname { position: absolute; top: 12mm; right: 20mm; width: 110mm; text-align: right; }
+.kname.left { right: auto; left: 25mm; text-align: left; } .kname.center { left: 0; right: 0; width: auto; text-align: center; }
+.kname .n { font-size: 16pt; font-weight: bold; line-height: 1.15; color: #111; }
+.kname .z { font-size: 9pt; color: {{ accent }}; margin-top: 1mm; }
+/* Modern */
+.band { position: absolute; top: 0; left: 0; width: 210mm; height: 5mm; background: {{ accent }}; }
+.mname { position: absolute; left: 25mm; top: 13mm; width: 105mm; }
+.mname .n { font-size: 20pt; font-weight: bold; color: {{ accent }}; line-height: 1.1; }
+.mname .z { font-size: 8.5pt; color: #555; text-transform: uppercase; letter-spacing: .6pt; margin-top: 1.5mm; }
+.modern .logo { top: 11mm; } .modern .logo img.custom { max-height: 20mm; max-width: 55mm; }
+/* Schlicht */
+.sblock { position: absolute; top: 12mm; right: 20mm; width: 90mm; text-align: right; font-size: 8.5pt; line-height: 1.35; color: #222; }
+.sblock .n { font-size: 11.5pt; font-weight: bold; color: #000; margin-bottom: .8mm; }
+.sblock .z { color: {{ accent }}; }
+.schlicht .logo { top: 12mm; } .schlicht .logo img.custom { max-height: 18mm; max-width: 60mm; }
+/* Elegant */
+.eblock { position: absolute; left: 0; right: 0; top: {{ '8mm' if logo else '13mm' }}; text-align: center; }
+.eblock img.custom { max-height: 13mm; max-width: 60mm; display: block; margin: 0 auto 2mm; }
+.eblock .n { font-family: Cambria, Caladea, 'Liberation Serif', serif; font-size: 18pt; letter-spacing: 1.2pt; color: #111; line-height: 1.15; }
+.eblock .z { font-family: Cambria, Caladea, 'Liberation Serif', serif; font-style: italic; font-size: 9.5pt; color: #555; margin-top: .6mm; }
+.eblock .line { width: 60mm; margin: 2.2mm auto 1.8mm; border-top: .6pt solid {{ accent }}; }
+.eblock .c { font-size: 8pt; color: #444; }
+/* Anschrift, Infoblock, Marken */
+.addr { position: absolute; left: 25mm; top: 45mm; width: 75mm; height: 45mm; overflow: hidden; }
+.addr .zone { height: 17.7mm; position: relative; }
+.addr .sender { position: absolute; bottom: 1mm; left: 0; right: 0; font-size: 7pt; line-height: 1.2; color: #333;
+  white-space: nowrap; overflow: hidden; text-decoration: underline; }
+.addr .to { font-size: 10.5pt; line-height: 1.25; white-space: pre-line; }
+.info { position: absolute; left: 125mm; top: 50mm; width: 75mm; font-size: 9pt; line-height: 1.4; white-space: pre-line; }
+.mark { position: absolute; left: 4mm; width: 5mm; border-top: .3pt solid #777; }
+.subject { font-weight: bold; margin: 0 0 8.46mm; }
+/* Fußzeile */
+.pfooter { position: running(pfooter); display: table; width: 100%; table-layout: fixed;
+  font-family: {{ head_font|safe }}; font-size: 7pt; line-height: 1.35; color: #444; }
+.pfooter .col { display: table-cell; padding-right: 3mm; vertical-align: top; }
+.pfooter.modern { border-top: .8pt solid {{ accent }}; padding-top: 1.8mm; }
+.pfooter.elegant .col, .pfooter.schlicht .col { text-align: center; padding: 0 1.5mm; }
+.pfooter.elegant { border-top: .4pt solid #bbb; padding-top: 1.8mm; }
+</style></head>
+<body class="{{ layout }}">
+{% if footer %}<div class="pfooter {{ d }}">{% for col in footer %}<div class="col">{% for line in col %}{{ line }}<br>{% endfor %}</div>{% endfor %}</div>{% endif %}
+
+{%- macro logo_html(cls) -%}
+{%- if logo -%}<div class="logo {{ cls }}">{% if logo.img %}<img class="custom" src="{{ logo.img }}" alt="">{% else %}
+<table><tr><td><img class="icon" src="{{ logo.icon }}" alt=""></td><td><div class="n">{{ logo.name }}</div>{% if logo.dom %}<div class="d">{{ logo.dom }}</div>{% endif %}</td></tr></table>{% endif %}</div>{%- endif -%}
+{%- endmacro -%}
+
+{%- macro head_html() -%}
+{% if d == 'klassisch' %}
+  {% if logo %}{{ logo_html(lh.logo_pos) }}{% elif lh.name %}<div class="kname hfont {{ lh.logo_pos }}"><div class="n">{{ lh.name }}</div>{% if lh.name2 %}<div class="z">{{ lh.name2 }}</div>{% endif %}</div>{% endif %}
+{% elif d == 'modern' %}
+  <div class="modern"><div class="band"></div>
+  {% if lh.name %}<div class="mname hfont"><div class="n">{{ lh.name }}</div>{% if lh.name2 %}<div class="z">{{ lh.name2 }}</div>{% endif %}</div>{% endif %}
+  {{ logo_html('right') }}</div>
+{% elif d == 'schlicht' %}
+  <div class="schlicht">{{ logo_html('left') }}
+  <div class="sblock hfont">{% if lh.name %}<div class="n">{{ lh.name }}</div>{% endif %}{% if lh.name2 %}<div class="z">{{ lh.name2 }}</div>{% endif %}
+    {% for x in [lh.street, lh.city, ('Telefon ' ~ lh.phone) if lh.phone else '', lh.email, lh.web] if x %}<div>{{ x }}</div>{% endfor %}</div></div>
+{% elif d == 'elegant' %}
+  <div class="eblock hfont">{% if logo %}<img class="custom" src="{{ logo.img or logo.icon }}" alt="">{% endif %}
+    {% if lh.name %}<div class="n">{{ lh.name }}</div>{% endif %}{% if lh.name2 %}<div class="z">{{ lh.name2 }}</div>{% endif %}
+    <div class="line"></div>{% if contact %}<div class="c">{{ contact }}</div>{% endif %}</div>
+{% endif %}
+{%- endmacro -%}
+
+{% if layout == 'letter' %}
+<div class="head">
+  {{ head_html() }}
+  {% if not bare %}
+  <div class="addr"><div class="zone">{% if sender_line %}<div class="sender">{{ sender_line }}</div>{% endif %}</div>
+    <div class="to">{{ meta.address }}</div></div>
+  {% if meta.info %}<div class="info">{{ meta.info }}</div>{% endif %}
+  {% endif %}
+  {% if marks %}<div class="mark" style="top:105mm"></div><div class="mark" style="top:148.5mm;width:7mm"></div><div class="mark" style="top:210mm"></div>{% endif %}
+</div>
+{% if meta.subject and not bare %}<div class="subject">{{ meta.subject }}</div>{% endif %}
+{% elif head %}
+<div class="head">{{ head_html() }}</div>
+{% endif %}
+{% if not bare %}<div class="doc-body">{{ body|safe }}</div>{% endif %}
+</body></html>

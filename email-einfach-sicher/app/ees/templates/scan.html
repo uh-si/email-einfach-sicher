@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Scannen{% endblock %}
+{% block head %}<script src="/static/js/scan.js?v={{ version }}" defer></script>{% endblock %}
+{% block content %}
+<div class="topline"><h1>📷 Scannen</h1><a class="btn sec" href="/documents#scans">Meine Scans</a></div>
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar. Details unter <a href="/documents">Dokumente</a>.</div>{% endif %}
+<div class="scanner" data-scanner data-max="{{ max_pages }}">
+  <div class="card scanstart" data-scanstart>
+    <p class="muted">Fotografieren Sie Briefe, Rechnungen oder Formulare mit dem Smartphone – Seite für Seite. Die Anwendung
+      schneidet die Seite zu, richtet sie gerade aus und macht daraus ein PDF, das Sie ablegen, versenden oder unterschreiben lassen können.</p>
+    <div class="actions scanbtns">
+      <label class="btn big filebtn">📷 Seite fotografieren<input type="file" accept="image/*" capture="environment" data-scancam hidden></label>
+      <label class="btn sec big filebtn">🖼 Bilder auswählen<input type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple data-scanfiles hidden></label>
+    </div>
+    <p class="hint">Tipp: Legen Sie das Blatt auf einen dunklen, ruhigen Untergrund und sorgen Sie für gleichmäßiges Licht. Am PC können Sie
+      vorhandene Fotos auswählen.</p>
+  </div>
+
+  <div class="card scanedit" data-scanedit hidden>
+    <h2 data-edittitle>Seite zuschneiden</h2>
+    <p class="small muted">Ziehen Sie die vier Punkte auf die Ecken des Blatts.</p>
+    <div class="scanstage" data-stage><canvas data-editcanvas aria-label="Seite zuschneiden"></canvas></div>
+    <div class="actions scantools">
+      <button type="button" class="btn sec small" data-rot="-1" title="Nach links drehen">↺ Drehen</button>
+      <button type="button" class="btn sec small" data-rot="1" title="Nach rechts drehen">↻ Drehen</button>
+      <button type="button" class="btn sec small" data-fullimg>Ganzes Bild</button>
+      <label class="inline">Darstellung <select data-filter>
+        <option value="doc">Dokument (kontrastreich)</option><option value="gray">Graustufen</option><option value="color">Farbe</option></select></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" data-accept>✓ Seite übernehmen</button>
+      <button type="button" class="btn sec" data-discard>Verwerfen</button>
+    </div>
+  </div>
+
+  <div class="card" data-scanpages hidden>
+    <h2>Seiten <span class="muted small" data-pagecount></span></h2>
+    <div class="scanthumbs" data-thumbs></div>
+    <div class="actions">
+      <label class="btn sec filebtn">📷 Weitere Seite<input type="file" accept="image/*" capture="environment" data-scancam hidden></label>
+      <label class="btn sec filebtn">🖼 Bilder hinzufügen<input type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple data-scanfiles hidden></label>
+    </div>
+    <label for="stitle">Name des Dokuments</label>
+    <input type="text" id="stitle" maxlength="200" data-scantitle placeholder="z. B. Rechnung Stadtwerke">
+    <div class="actions"><button type="button" class="btn big" data-makepdf>📄 PDF erstellen</button></div>
+    <div class="small muted" data-scanstatus aria-live="polite"></div>
+  </div>
+</div>
+
+{% if recent %}
+<h2>Zuletzt gescannt</h2>
+<ul class="scanlist">{% for sc in recent %}
+  <li><a href="/scans/{{ sc.id }}"><strong>{{ sc.title }}</strong></a> <span class="small muted">{{ sc.pages }} Seite{{ 'n' if sc.pages != 1 }} · {{ sc.created_at|date }}</span></li>
+{% endfor %}</ul>
+{% endif %}
+{% endblock %}

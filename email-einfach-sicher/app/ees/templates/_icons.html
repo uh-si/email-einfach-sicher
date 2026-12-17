@@ -1,0 +1,34 @@
+{# Strich-Symbole für den Dokument-Editor (24er-Raster, gestaltet nach Lucide, ISC-Lizenz – siehe static/js/editor.LICENSES.txt) #}
+{% macro ic(name, size=18) -%}
+<svg class="ic" viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == 'undo' %}<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+{%- elif name == 'redo' %}<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>
+{%- elif name == 'left' %}<path d="M3 6h18M3 12h12M3 18h16"/>
+{%- elif name == 'center' %}<path d="M3 6h18M7 12h10M5 18h14"/>
+{%- elif name == 'right' %}<path d="M3 6h18M9 12h12M5 18h16"/>
+{%- elif name == 'justify' %}<path d="M3 6h18M3 12h18M3 18h18"/>
+{%- elif name == 'bullet' %}<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/>
+{%- elif name == 'ordered' %}<path d="M10 6h11M10 12h11M10 18h11M4 4h1v5M4 9h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>
+{%- elif name == 'outdent' %}<path d="M21 6H11M21 12H11M21 18H3M7 8l-4 4 4 4"/>
+{%- elif name == 'indent' %}<path d="M21 6H11M21 12H11M21 18H3M3 8l4 4-4 4"/>
+{%- elif name == 'link' %}<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+{%- elif name == 'image' %}<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>
+{%- elif name == 'table' %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>
+{%- elif name == 'pagebreak' %}<path d="M5 3v5h14V3M5 21v-5h14v5M3 12h2M8 12h3M13 12h3M19 12h2"/>
+{%- elif name == 'hr' %}<path d="M4 12h16"/>
+{%- elif name == 'quote' %}<path d="M6 17c2-1 3-3 3-6V7H5v4h4M16 17c2-1 3-3 3-6V7h-4v4h4"/>
+{%- elif name == 'clear' %}<path d="M4 7V4h16v3M5 20h6M13 4 8 20M15 15l5 5M20 15l-5 5"/>
+{%- elif name == 'signature' %}<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == 'sliders' %}<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>
+{%- elif name == 'snippet' %}<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>
+{%- elif name == 'braces' %}<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>
+{%- elif name == 'letterhead' %}<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h5"/>
+{%- elif name == 'highlight' %}<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+{%- elif name == 'x' %}<path d="M18 6 6 18M6 6l12 12"/>
+{%- elif name == 'chevron' %}<path d="m9 6 6 6-6 6"/>
+{%- elif name == 'copy' %}<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>
+{%- elif name == 'trash' %}<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

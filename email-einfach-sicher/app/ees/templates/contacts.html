@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Adressbuch{% endblock %}
+{% block content %}
+<div class="topline"><h1>Adressbuch</h1>
+  <form method="get" class="row" style="max-width:380px"><input type="text" name="q" value="{{ q }}" placeholder="Suchen"><button class="btn sec shrink">Suchen</button></form></div>
+<p class="muted small">Empfänger werden beim Versand automatisch hinzugefügt. Mit Postanschrift und Anrede übernehmen Sie Kontakte
+  im Brief-Editor mit einem Klick (rechts in der Seitenleiste: <em>Empfänger → Aus dem Adressbuch wählen</em>).</p>
+{% set c = cur %}
+<details class="card contactform" id="kontakt"{% if c or not rows %} open{% endif %}>
+  <summary><strong>{{ '✏️ Kontakt bearbeiten' if c else '+ Kontakt hinzufügen' }}</strong></summary>
+  <form method="post" action="/contacts">{% include "_csrf.html" %}
+    <input type="hidden" name="cid" value="{{ c.id if c else 0 }}">
+    <div class="grid cgrid">
+      <div><label>Anrede</label><select name="salutation">{% for v, t in [('', '–'), ('Frau', 'Frau'), ('Herr', 'Herr')] %}<option value="{{ v }}" {{ 'selected' if c and c.salutation == v }}>{{ t }}</option>{% endfor %}</select></div>
+      <div><label>Titel</label><input type="text" name="title" value="{{ c.title if c else '' }}" maxlength="40" placeholder="z. B. Dr."></div>
+      <div class="wide"><label>Name</label><input type="text" name="name" value="{{ c.name if c else '' }}" maxlength="200" placeholder="Vorname Nachname"></div>
+      <div class="wide"><label>E-Mail</label><input type="email" name="email" value="{{ c.email or '' if c else '' }}"></div>
+      <div class="wide"><label>Firma / Organisation (optional)</label><input type="text" name="company" value="{{ c.company if c else '' }}" maxlength="200"></div>
+      <div class="wide"><label>Straße und Hausnummer</label><input type="text" name="street" value="{{ c.street if c else '' }}" maxlength="120"></div>
+      <div><label>PLZ</label><input type="text" name="zip" value="{{ c.zip if c else '' }}" maxlength="20"></div>
+      <div><label>Ort</label><input type="text" name="city" value="{{ c.city if c else '' }}" maxlength="120"></div>
+      <div class="wide"><label>Land (nur bei Ausland)</label><input type="text" name="country" value="{{ c.country if c else '' }}" maxlength="60"></div>
+      <div class="full"><label>Eigene Briefanrede (optional)</label><input type="text" name="greeting" value="{{ c.greeting if c else '' }}" maxlength="200" placeholder="z. B. Liebe Anna, – sonst automatisch „Sehr geehrte Frau …“"></div>
+    </div>
+    <p class="hint">Für Briefe genügt eine Postanschrift – die E-Mail-Adresse ist dann optional.</p>
+    <div class="actions"><button class="btn">{{ 'Speichern' if c else 'Hinzufügen' }}</button>{% if c %} <a class="btn sec" href="/contacts">Abbrechen</a>{% endif %}</div>
+  </form>
+</details>
+<details class="card import"{% if not rows and not q %} open{% endif %}>
+  <summary>📥 Kontakte aus Outlook oder einer Datei importieren</summary>
+  <p class="small">Übernehmen Sie Ihr vorhandenes Adressbuch. Möglich sind <strong>CSV-Dateien</strong> (Outlook-Export, Excel-Liste)
+    und <strong>vCard-Dateien</strong> (.vcf). Übernommen werden Name, E-Mail, Firma, Anrede und Postanschrift. Bereits vorhandene Kontakte werden nicht doppelt angelegt.</p>
+  <form method="post" action="/contacts/import" enctype="multipart/form-data">{% include "_csrf.html" %}
+    <input type="file" name="files" accept=".csv,.vcf,.txt,text/csv,text/vcard" multiple required>
+    <label class="inline"><input type="checkbox" name="overwrite" value="1"> Angaben vorhandener Kontakte (Name, Firma, Anschrift) mit denen aus der Datei überschreiben</label>
+    <div class="actions"><button class="btn">Importieren</button></div>
+  </form>
+  <h3>So exportieren Sie Ihre Kontakte aus Outlook</h3>
+  <p class="small"><strong>Outlook (klassisch) unter Windows:</strong> <em>Datei → Öffnen und Exportieren → Importieren/Exportieren
+    → In Datei exportieren → Kommagetrennte Werte</em>, dann den Ordner <em>Kontakte</em> auswählen, Speicherort festlegen und
+    <em>Fertig stellen</em>. Die entstandene .csv-Datei hier hochladen.</p>
+  <p class="small"><strong>Neues Outlook und Outlook im Web:</strong> links auf <em>Personen</em> (bzw. <em>Kontakte</em>) wechseln →
+    <em>Kontakte verwalten</em> → <em>Kontakte exportieren</em> → <em>Alle Kontakte</em> → <em>Exportieren</em>. Die heruntergeladene
+    .csv-Datei hier hochladen.</p>
+  <p class="small"><strong>Outlook für Mac:</strong> in <em>Personen</em> die gewünschten Kontakte markieren und auf den Schreibtisch
+    ziehen. Die entstehenden .vcf-Dateien können Sie hier alle auf einmal auswählen.</p>
+  <p class="hint">Auch Exporte aus Google Kontakte, Thunderbird oder Apple Kontakte funktionieren. Eine eigene Excel-Liste vorher
+    als „CSV (UTF-8)“ speichern. Das firmenweite Adressbuch (globale Adressliste) lässt sich nicht exportieren, nur Ihre eigenen Kontakte.</p>
+</details>
+<div class="tablewrap"><table class="list contacts">
+  <tr><th>Name</th><th>E-Mail</th><th>Anschrift</th><th></th></tr>
+  {% for r in rows %}
+  <tr><td><strong>{{ r.name or r.company or '–' }}</strong>{% if r.name and r.company %}<div class="small muted">{{ r.company }}</div>{% endif %}</td>
+    <td>{{ r.email or '' }}</td>
+    <td class="small">{% if r.street or r.city %}{{ r.street }}{% if r.street and r.city %}, {% endif %}{{ r.zip }} {{ r.city }}{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td class="nowrap"><div class="rowactions">
+      <a class="btn sec small" href="/contacts?edit={{ r.id }}#kontakt">✏️ Bearbeiten</a>
+      {% if r.email %}<a class="btn sec small" href="/compose?to={{ r.email|urlencode }}" title="Neue Sendung an diesen Kontakt">✉ Senden</a>{% endif %}
+      <form method="post" action="/contacts/{{ r.id }}/delete" class="inline" data-confirm="Kontakt „{{ r.name or r.company or r.email }}“ löschen?">{% include "_csrf.html" %}<button class="btn sec small" title="Kontakt löschen">🗑</button></form></div></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Keine Kontakte.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

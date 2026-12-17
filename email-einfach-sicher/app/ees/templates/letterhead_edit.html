@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Briefkopf: {{ lh.title }}{% endblock %}
+{% block head %}<script src="/static/js/letterhead.js?v={{ version }}" defer></script>{% endblock %}
+{% block content %}
+<div class="lheditor" data-lh-editor data-id="{{ lh.id }}">
+<div class="doc-top">
+  <a class="back" href="/documents/letterheads">← Briefköpfe</a>
+  <input type="text" id="lh-title" value="{{ lh.title }}" maxlength="80" aria-label="Name des Briefkopfs" {{ 'readonly' if not editable }}>
+  <span class="savestatus" data-savestatus>{{ '✓ Gespeichert' if editable else 'Nur ansehen' }}</span>
+</div>
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar – die Vorschau kann deshalb nicht angezeigt werden.</div>{% endif %}
+
+<div class="lhgrid">
+<div class="lhform">
+{% if not editable %}
+  <div class="card"><p>Dieser Briefkopf wurde von einem Administrator für alle freigegeben. Sie können ihn verwenden oder eine
+    eigene Kopie anlegen und diese anpassen.</p>
+    <form method="post" action="/documents/letterheads/{{ lh.id }}/duplicate" class="inline">{% include "_csrf.html" %}<button class="btn">Kopie anlegen und anpassen</button></form></div>
+{% else %}
+<form class="card" data-lh-form>
+  <h2>Design</h2>
+  <div class="designpick">
+    {% for key, d in designs.items() %}
+    <label><input type="radio" name="design" value="{{ key }}" {{ 'checked' if lh.design == key }}><img src="/documents/letterheads/design/{{ key }}.png" alt=""><span>{{ d.label }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="grid g2">
+    <div><label>Farbe</label><input type="color" name="color" value="{{ lh.color }}"></div>
+    <div><label>Schrift des Briefkopfs</label><select name="font">{% for f in fonts %}<option {{ 'selected' if lh.font == f }}>{{ f }}</option>{% endfor %}</select></div>
+  </div>
+
+  <h2>Absender</h2>
+  <label>Name (Person, Familie, Firma oder Verein)</label><input type="text" name="name" value="{{ lh.name }}" maxlength="120" placeholder="z. B. Erika Mustermann oder Beispiel GmbH">
+  <label>Zusatz (optional)</label><input type="text" name="name2" value="{{ lh.name2 }}" maxlength="160" placeholder="z. B. Beruf, Abteilung oder Slogan">
+  <div class="grid g2">
+    <div><label>Straße und Hausnummer</label><input type="text" name="street" value="{{ lh.street }}" maxlength="120"></div>
+    <div><label>PLZ und Ort</label><input type="text" name="city" value="{{ lh.city }}" maxlength="120" placeholder="12345 Musterstadt"></div>
+    <div><label>Telefon</label><input type="text" name="phone" value="{{ lh.phone }}" maxlength="80"></div>
+    <div><label>E-Mail</label><input type="text" name="email" value="{{ lh.email }}" maxlength="160"></div>
+  </div>
+  <label>Internet (optional)</label><input type="text" name="web" value="{{ lh.web }}" maxlength="160" placeholder="www.beispiel.de">
+
+  <h2>Logo</h2>
+  <div class="radios">
+    <label class="inline"><input type="radio" name="logo" value="none" {{ 'checked' if lh.logo == 'none' }}> kein Logo</label>
+    <label class="inline"><input type="radio" name="logo" value="brand" {{ 'checked' if lh.logo == 'brand' }}> Logo aus dem Branding</label>
+    <label class="inline"><input type="radio" name="logo" value="custom" {{ 'checked' if lh.logo == 'custom' }} {{ 'disabled' if not lh.logo_img }}> eigenes Bild</label>
+  </div>
+  <input type="hidden" name="logo_img" value="{{ lh.logo_img }}">
+  <div class="row">
+    <div><label>Eigenes Bild hochladen (PNG oder JPG, z. B. Logo, Wappen, Monogramm)</label><input type="file" data-logo-file accept="image/png,image/jpeg,image/gif,image/webp"></div>
+    <div class="shrink"><label>Position</label><select name="logo_pos"><option value="right" {{ 'selected' if lh.logo_pos == 'right' }}>rechts</option><option value="left" {{ 'selected' if lh.logo_pos == 'left' }}>links</option><option value="center" {{ 'selected' if lh.logo_pos == 'center' }}>mittig</option></select></div>
+  </div>
+  <p class="hint">Die Position gilt für das Design „Klassisch“; die anderen Designs ordnen das Logo selbst an.</p>
+
+  <h2>Briefangaben</h2>
+  <label>Rücksendeangabe (kleine Zeile über der Anschrift)</label>
+  <input type="text" name="sender_line" value="{{ lh.sender_line }}" maxlength="300" placeholder="automatisch: Name · Straße · PLZ Ort">
+  <label>Informationsblock rechts neben der Anschrift</label>
+  <textarea name="info" rows="6" maxlength="1200">{{ lh.info }}</textarea>
+  <p class="hint">Platzhalter werden in jedem neuen Brief ausgefüllt – zum Einfügen anklicken:
+    {% for p in placeholders %}<button type="button" class="chip" data-insert="{{ p }}">{{ p }}</button>{% endfor %}
+    Zeilen mit leeren Angaben (z. B. ohne Telefonnummer) entfallen automatisch.</p>
+  <label class="inline"><input type="checkbox" name="marks" {{ 'checked' if lh.marks }}> Falz- und Lochmarken am linken Rand</label>
+
+  <h2>Fußzeile</h2>
+  <label class="inline"><input type="checkbox" name="show_footer" {{ 'checked' if lh.show_footer }}> Fußzeile auf jeder Seite</label>
+  <textarea name="footer" rows="6" maxlength="1500" placeholder="leer lassen = automatisch aus den Absenderangaben&#10;&#10;Eine Leerzeile beginnt eine neue Spalte (bis zu 4), z. B.:&#10;Anschrift | Kontakt | Bankverbindung | Registereintrag">{{ lh.footer }}</textarea>
+
+  {% if user.is_admin %}
+  <h2>Freigabe</h2>
+  <label class="inline"><input type="checkbox" name="shared" data-shared {{ 'checked' if lh.shared }}> Für alle Benutzer freigeben (z. B. als Firmen- oder Vereinsbriefkopf)</label>
+  {% endif %}
+</form>
+
+<div class="card">
+  <h2>Eigenes Briefpapier (PDF, optional)</h2>
+  <p class="small muted">Haben Sie bereits gestaltetes Briefpapier, z. B. aus Word oder von einer Druckerei? Laden Sie es als PDF hoch –
+    der Text wird dann darauf gedruckt, statt Design, Logo und Fußzeile von hier zu verwenden. Seite 1 gilt für die erste Briefseite,
+    Seite 2 (falls vorhanden) für alle Folgeseiten. Tipp: In Word das Briefpapier ohne Text „als PDF speichern“ und dabei unter „Optionen“ „PDF/A-kompatibel“ ankreuzen.</p>
+  {% if lh.has_bg %}<p><span class="pill ok">Eigenes Briefpapier ist hinterlegt</span>
+    {% if bg_pdfa %}<span class="pill ok">PDF/A</span>{% endif %}</p>
+  {% if not bg_pdfa %}<p class="small muted">Hinweis: Ihr Briefpapier ist kein PDF/A. Briefe damit werden als normales PDF erstellt
+    (ohne Briefpapier oder mit PDF/A-Briefpapier entstehen PDF/A-Dateien für die Langzeitarchivierung).</p>{% endif %}{% endif %}
+  <form method="post" action="/documents/letterheads/{{ lh.id }}/background" enctype="multipart/form-data" class="row">{% include "_csrf.html" %}
+    <div><input type="file" name="file" accept="application/pdf,.pdf"></div>
+    <button class="btn sec shrink">{{ 'Ersetzen' if lh.has_bg else 'Hochladen' }}</button>
+    {% if lh.has_bg %}<button class="btn sec shrink" name="remove" value="1" formnovalidate>Entfernen</button>{% endif %}
+  </form>
+</div>
+{% endif %}
+
+<div class="actions">
+  {% if not my_default %}<form method="post" action="/documents/letterheads/{{ lh.id }}/default" class="inline" data-leave>{% include "_csrf.html" %}<button class="btn sec" data-after-save>★ Für meine neuen Briefe verwenden</button></form>{% else %}<span class="pill ok">Ihr Standard-Briefkopf</span>{% endif %}
+  {% if user.is_admin and lh.shared and not all_default %}<form method="post" action="/documents/letterheads/{{ lh.id }}/default" class="inline" data-leave>{% include "_csrf.html" %}<input type="hidden" name="scope" value="all"><button class="btn sec" data-after-save>Standard für alle Benutzer</button></form>{% endif %}
+  {% if editable %}<form method="post" action="/documents/letterheads/{{ lh.id }}/delete" class="inline" data-leave data-confirm="Briefkopf „{{ lh.title }}“ löschen?">{% include "_csrf.html" %}<button class="btn sec">🗑 Löschen</button></form>{% endif %}
+</div>
+</div>
+
+<div class="lhpreview">
+  <div class="card">
+    <div class="ph"><strong>Vorschau</strong> <span class="small muted" data-prevstatus></span></div>
+    <img data-preview src="/documents/letterheads/{{ lh.id }}/preview.png?v={{ v }}" alt="Vorschau des Briefkopfs mit Mustertext">
+  </div>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "center_base.html" %}
+{% block title %}Passwort vergessen{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Passwort vergessen</h1>
+  {% if done %}
+  <div class="flash ok">Falls ein Konto mit dieser Adresse existiert, wurde eine Mail mit einem Link versendet.</div>
+  <a class="btn" href="/login">Zur Anmeldung</a>
+  {% else %}
+  <p>Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link zum Festlegen eines neuen Passworts.</p>
+  <form method="post">{% include "_csrf.html" %}
+    <label for="email">E-Mail-Adresse</label><input type="email" id="email" name="email" required autofocus>
+    <div class="actions"><button class="btn">Link anfordern</button><a class="btn sec" href="/login">Abbrechen</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

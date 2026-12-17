@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Benutzer aus Active Directory{% endblock %}
+{% block content %}
+<p class="small"><a href="/admin/users">← Benutzerverwaltung</a></p>
+<h1>Benutzer aus dem Active Directory übernehmen</h1>
+<div class="card">
+  <form method="get" action="/admin/users/ad" class="row">
+    <div><label for="adq">Suchen (Name, Mailadresse, Anmeldename oder Abteilung)</label><input type="search" id="adq" name="q" value="{{ q }}" placeholder="leer = alle anzeigen"></div>
+    <button class="btn sec shrink">Suchen</button>
+  </form>
+</div>
+{% if error %}<div class="flash error">{{ error }} <a href="/admin/settings?tab=directory">Verbindung prüfen</a></div>
+{% else %}
+{% set ns = namespace(new=0) %}{% for p in people %}{% if p.email not in existing %}{% set ns.new = ns.new + 1 %}{% endif %}{% endfor %}
+<form method="post" action="/admin/users/ad-import">{% include "_csrf.html" %}
+  <input type="hidden" name="q" value="{{ q }}">
+  <p class="small muted">{{ people|length }} aktive{{ 'r' if people|length == 1 }} Benutzer mit Mailadresse gefunden{% if people|length >= limit %} – nur die ersten {{ limit }} werden angezeigt, bitte die Suche eingrenzen{% endif %}.
+    {% if ns.new %}{{ ns.new }} davon {{ 'ist' if ns.new == 1 else 'sind' }} noch nicht angelegt.{% endif %}</p>
+  <div class="tablewrap"><table class="list">
+    <tr><th style="width:32px">{% if ns.new %}<input type="checkbox" data-checkall="guid" title="Alle auswählen" aria-label="Alle auswählen">{% endif %}</th><th>Name</th><th>Mailadresse</th><th>Abteilung</th><th>Status</th></tr>
+    {% for p in people %}{% set ex = existing.get(p.email) %}
+    <tr><td>{% if not ex %}<input type="checkbox" name="guid" value="{{ p.guid }}" aria-label="{{ p.name }} auswählen">{% endif %}</td>
+      <td><strong>{{ p.name }}</strong><div class="small muted">{{ p.account }}{% if p.title %} · {{ p.title }}{% endif %}</div></td>
+      <td>{{ p.email }}</td><td>{{ p.department or '–' }}</td>
+      <td>{% if ex %}<span class="pill ok">bereits angelegt</span>{% else %}<span class="pill">neu</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Keine passenden Benutzer gefunden.</td></tr>{% endfor %}
+  </table></div>
+  {% if ns.new %}
+  <div class="card">
+    <label class="inline"><input type="checkbox" name="invite" value="1" checked> Ausgewählte Benutzer per Mail einladen (Link zum Festlegen des Passworts, 72 Stunden gültig)</label>
+    <div class="hint">Übernommen werden Name und Mailadresse aus dem Verzeichnis. Die Benutzer erhalten die Rolle „Benutzer“; Administratorrechte vergeben Sie anschließend in der Benutzerverwaltung.</div>
+    <div class="actions"><button class="btn">Ausgewählte Benutzer anlegen</button></div>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

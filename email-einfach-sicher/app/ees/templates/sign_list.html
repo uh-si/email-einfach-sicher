@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Unterschriften{% endblock %}
+{% block content %}
+<h1>Unterschreiben lassen</h1>
+<p class="muted">Lassen Sie Verträge, Vollmachten, Formulare oder Briefe elektronisch unterschreiben. Die unterzeichnende Person erhält
+  einen Link, sieht das Dokument und unterschreibt mit dem Finger oder der Maus – ohne Konto und ohne zusätzliche Software.
+  Sie erhalten das unterschriebene PDF mit Prüfprotokoll zurück.</p>
+{% if pdf_problem %}<div class="flash warn">Die PDF-Erzeugung ist auf diesem Server noch nicht verfügbar. Details unter <a href="/documents">Dokumente</a>.</div>{% endif %}
+<div class="card">
+  <h2>Neue Anfrage</h2>
+  <form method="post" action="/sign/new" enctype="multipart/form-data" class="signsource" data-signsource>{% include "_csrf.html" %}
+    <fieldset class="choices">
+      <legend>Welches Dokument soll unterschrieben werden?</legend>
+      <label class="inline"><input type="radio" name="source" value="file" checked> PDF-Datei von diesem Gerät</label>
+      <div class="sub" data-for="file"><input type="file" name="file" accept="application/pdf,.pdf" aria-label="PDF-Datei"></div>
+      <label class="inline"><input type="radio" name="source" value="doc" {{ 'disabled' if not docs }}> eines meiner Dokumente{% if not docs %} <span class="muted small">(noch keine)</span>{% endif %}</label>
+      {% if docs %}<div class="sub" data-for="doc"><select name="doc_id" aria-label="Dokument">{% for d in docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select></div>{% endif %}
+      <label class="inline"><input type="radio" name="source" value="scan" {{ 'disabled' if not scans }}> einer meiner Scans{% if not scans %} <span class="muted small">(noch keine – <a href="/scan">jetzt scannen</a>)</span>{% endif %}</label>
+      {% if scans %}<div class="sub" data-for="scan"><select name="scan_id" aria-label="Scan">{% for d in scans %}<option value="{{ d.id }}">{{ d.title }} ({{ d.created_at|date }})</option>{% endfor %}</select></div>{% endif %}
+    </fieldset>
+    <div class="actions"><button class="btn">Weiter: Empfänger und Position festlegen</button></div>
+  </form>
+  <p class="hint">Im nächsten Schritt wählen Sie die Art der Unterschrift: Die <strong>einfache elektronische Signatur</strong> genügt für die meisten
+    Vereinbarungen, Bestätigungen und Formulare. Die <strong>fortgeschrittene elektronische Signatur (FES)</strong> identifiziert die Person
+    zusätzlich über einen telefonisch mitgeteilten Zugangscode und versieht das PDF mit einer digitalen Signatur, die jede spätere Änderung
+    sichtbar macht – sinnvoll z. B. für Verträge mit höherem Wert. Wo das Gesetz die Schriftform verlangt (z. B. Kündigung eines
+    Arbeitsvertrags, Bürgschaft), ist weiterhin eine Unterschrift auf Papier oder eine qualifizierte Signatur nötig.</p>
+</div>
+
+<h2>Bisherige Anfragen</h2>
+<div class="tablewrap"><table class="list signs">
+  <tr><th>Dokument</th><th>Unterzeichner</th><th>Status</th><th>Datum</th><th></th></tr>
+  {% for r in rows %}
+  <tr><td><a href="/sign/{{ r.id }}"><strong>{{ r.title }}</strong></a>{% if r.sign_level == 'fes' %} <span class="pill ok" title="Fortgeschrittene elektronische Signatur">FES</span>{% endif %}<div class="small muted">{{ r.pages }} Seite{{ 'n' if r.pages != 1 }}</div></td>
+    <td>{{ r.signer_name }}<div class="small muted">{{ r.signer_email }}</div></td>
+    <td>{% include "_sign_status.html" %}</td>
+    <td class="nowrap">{{ (r.signed_at or r.created_at)|date }}</td>
+    <td><a class="btn sec small" href="/sign/{{ r.id }}">Öffnen</a></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Noch keine Anfragen.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

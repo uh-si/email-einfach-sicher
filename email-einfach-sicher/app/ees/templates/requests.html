@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Upload-Anfragen{% endblock %}
+{% block content %}
+<h1>Upload-Anfragen</h1>
+<p class="muted">Bitten Sie Familie, Freunde, Kunden oder Kollegen, Ihnen große oder vertrauliche Dateien zu schicken. Die Person erhält einen Link zu einer Upload-Seite und braucht kein Konto.</p>
+<div class="card">
+  <h2>Neue Anfrage</h2>
+  <form method="post" action="/requests">{% include "_csrf.html" %}
+    <label for="rcpt">Anfrage senden an (E-Mail-Adresse der Person, die Ihnen Dateien schicken soll)</label>
+    <input type="email" id="rcpt" name="recipient_email" list="contactlist" placeholder="z. B. name@beispiel.de">
+    <datalist id="contactlist">{% for c in contacts %}<option value="{{ c.email }}">{{ c.name }}</option>{% endfor %}</datalist>
+    <div class="hint">Diese Person erhält die Anfrage per E-Mail und lädt die Dateien über den Link hoch.
+      Leer lassen, wenn Sie den Link lieber selbst weitergeben (z. B. per Chat oder Telefon) – er steht nach dem Erstellen unten unter „Bisherige Anfragen“.</div>
+    <label for="title">Titel</label><input type="text" id="title" name="title" placeholder="z. B. Unterlagen Projekt X" maxlength="200">
+    <label for="msg">Nachricht</label><textarea id="msg" name="message" rows="4"></textarea>
+    <div class="validity" data-validity data-min="{{ min_minutes }}">
+      <div class="grid g2">
+        <div><label for="exp">Gültig für (Tage)</label><input type="number" id="exp" name="expiry_days" value="{{ s.default_expiry_days }}" min="0" max="{{ s.max_expiry_days }}"></div>
+        <div><label for="expm">und Minuten</label><input type="number" id="expm" name="expiry_minutes" value="0" min="0" max="1439" step="1"></div>
+      </div>
+      <div class="hint"><span data-validity-out></span><br>Für einen kurzen Link Tage auf 0 setzen und z. B. 15 Minuten eingeben. Ein bereits begonnener Upload darf noch fertig laufen.</div>
+    </div>
+    <div class="grid g3">
+      <div><label for="lang">Sprache</label><select id="lang" name="lang">{% for k, v in LANGS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label class="spacer">&nbsp;</label><label class="inline" title="Der Link kann bis zum Ablauf beliebig oft für Uploads genutzt werden (z. B. von mehreren Personen)."><input type="checkbox" name="multi_use" value="1"> mehrfach nutzbar</label></div>
+    </div>
+    <label for="pw">Passwort zur Verschlüsselung (optional, empfohlen)</label>
+    <div class="pwbox"><input type="password" id="pw" name="password" autocomplete="new-password" placeholder="leer = Dateien werden ohne Passwort gespeichert">
+      <button type="button" class="btn sec" data-pwtoggle="pw">👁</button><button type="button" class="btn sec" data-pwgen="pw">Generieren</button><button type="button" class="btn sec" data-copy="pw">Kopieren</button></div>
+    <div class="hint">Mit Passwort werden die hochgeladenen Dateien so verschlüsselt, dass nur Sie sie mit diesem Passwort öffnen können.
+      Die Person, die hochlädt, braucht das Passwort <strong>nicht</strong>. Bewahren Sie es gut auf, denn es kann nicht wiederhergestellt werden.</div>
+    <div class="actions"><button class="btn">Anfrage erstellen</button></div>
+  </form>
+</div>
+<h2>Bisherige Anfragen</h2>
+{% if n_done %}
+<form method="post" action="/requests/delete-finished" class="purgebar" data-confirm="{{ 'Die beendete Anfrage' if n_done == 1 else 'Alle ' ~ n_done ~ ' beendeten Anfragen' }} (geschlossen, abgelaufen oder erledigt) löschen? Bereits empfangene Dateien bleiben im Eingang.">{% include "_csrf.html" %}
+  <span class="small muted">{{ n_done }} {{ 'beendete Anfrage' if n_done == 1 else 'beendete Anfragen' }} (geschlossen, abgelaufen oder erledigt)</span>
+  <button class="btn sec small">🗑 Beendete Anfragen löschen</button></form>
+{% endif %}
+<div class="tablewrap"><table class="list">
+  <tr><th>Titel</th><th>Link</th><th>Uploads</th><th>Gültig bis</th><th></th></tr>
+  {% for r in rows %}
+  {% set used_up = not r.multi_use and r.used_count > 0 %}{% set active = r.status == 'active' and r.expires_at >= now and not used_up %}
+  <tr><td><strong>{{ r.title or '(ohne Titel)' }}</strong>{% if r.pubkey %} 🔒{% endif %}<div class="small muted">{{ ('an ' ~ r.recipient_email) if r.recipient_email else 'nur Link' }} · {{ 'mehrfach' if r.multi_use else 'einmalig' }}</div></td>
+    <td>{% if active %}<input type="text" id="rl{{ r.id }}" value="{{ base_url }}/u/{{ r.token }}" readonly class="mono small">
+      <button type="button" class="btn sec small" data-copy="rl{{ r.id }}">Kopieren</button>{% else %}<span class="pill">{{ 'geschlossen' if r.status == 'closed' else ('erledigt' if used_up else 'abgelaufen') }}</span>{% endif %}</td>
+    <td>{{ r.used_count }}</td><td class="nowrap">{{ r.expires_at|date }}{% if r.expires_at - r.created_at < 86400 %}<div class="small muted">{{ ((r.expires_at - r.created_at) // 60) }} Min.</div>{% endif %}</td>
+    <td class="nowrap">{% if active %}<form method="post" action="/requests/{{ r.id }}/close" class="inline">{% include "_csrf.html" %}<button class="btn sec small" title="Link sofort ungültig machen, Anfrage bleibt in der Liste">Schließen</button></form>{% endif %}
+      <form method="post" action="/requests/{{ r.id }}/delete" class="inline" data-confirm="Upload-Anfrage „{{ r.title or '(ohne Titel)' }}“ löschen?{{ ' Der Link wird sofort ungültig.' if active }} Bereits empfangene Dateien bleiben im Eingang.">{% include "_csrf.html" %}<button class="btn sec small" title="Anfrage aus der Liste löschen">🗑 Löschen</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Noch keine Anfragen.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

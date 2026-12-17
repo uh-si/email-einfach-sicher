@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Eingang{% endblock %}
+{% block content %}
+<div class="topline"><h1>Eingang</h1><a class="btn sec" href="/requests">📨 Dateien anfordern</a></div>
+<p class="muted">Hier landen sichere Antworten auf Ihre vertraulichen Nachrichten und Dateien, die über Ihre Upload-Anfragen hochgeladen wurden.</p>
+{% if n_inactive %}
+<form method="post" action="/inbox/purge" class="purgebar" data-confirm="{{ 'Den gelöschten bzw. abgelaufenen Eintrag' if n_inactive == 1 else n_inactive ~ ' gelöschte bzw. abgelaufene Einträge' }} endgültig entfernen? Damit verschwinden auch Empfänger und Protokoll (Nachweis des Abrufs).">{% include "_csrf.html" %}
+  <span class="small muted">{{ n_inactive }} {{ 'gelöschter bzw. abgelaufener Eintrag' if n_inactive == 1 else 'gelöschte bzw. abgelaufene Einträge' }}</span>
+  <button class="btn sec small">🗑 Gelöschte Einträge entfernen</button></form>
+{% endif %}
+<div class="tablewrap"><table class="list">
+  <tr><th>Art</th><th>Von</th><th>Betreff</th><th>Dateien</th><th>Eingegangen</th><th>Status</th></tr>
+  {% for p in rows %}
+  <tr style="{{ 'font-weight:600' if not p.is_read }}">
+    <td>{% if p.kind == 'reply' %}<span class="pill secure">↩ Antwort</span>{% else %}<span class="pill">📥 Upload</span>{% endif %}{% if p.encrypted %} 🔒{% endif %}</td>
+    <td>{{ p.ext_name or '' }}<div class="small muted">{{ p.ext_email }}</div></td>
+    <td><a href="/inbox/{{ p.id }}">{{ p.request_title or p.subject or '(ohne Betreff)' }}</a></td>
+    <td class="nowrap">{{ p.n_files }}{% if p.n_files %} · {{ p.total_size|size }}{% endif %}</td>
+    <td class="nowrap">{{ p.created_at|date }}</td>
+    <td>{% if p.status == 'active' %}<span class="pill ok">bis {{ p.expires_at|date }}</span>{% else %}<span class="pill">gelöscht</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Noch keine Eingänge.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

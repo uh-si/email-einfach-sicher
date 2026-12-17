@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ scan.title }}{% endblock %}
+{% block content %}
+<div class="topline"><h1>📷 {{ scan.title }}</h1><a class="btn sec" href="/documents#scans">← Dokumente</a></div>
+<div class="grid g2 signgrid">
+  <div class="card scanprev">
+    <a href="/scans/{{ scan.id }}/pdf" target="_blank" rel="noopener"><img src="/scans/{{ scan.id }}/preview.png" alt="Erste Seite"></a>
+    <p class="small muted">{{ scan.pages }} Seite{{ 'n' if scan.pages != 1 }} · {{ scan.size|size }} · {{ scan.created_at|date }} · PDF/A</p>
+  </div>
+  <div class="card">
+    <h2>Was möchten Sie tun?</h2>
+    <div class="actions col">
+      <a class="btn sec" href="/scans/{{ scan.id }}/pdf" target="_blank" rel="noopener">👁 PDF ansehen</a>
+      <a class="btn sec" href="/scans/{{ scan.id }}/pdf?download=1">⬇ Herunterladen</a>
+      <form method="post" action="/scans/{{ scan.id }}/send" class="actions col">{% include "_csrf.html" %}
+        <button class="btn accent" name="mode" value="secure">🔒 Vertraulich senden</button>
+        <button class="btn" name="mode" value="transfer">📦 Als Datei senden</button>
+      </form>
+      <form method="post" action="/scans/{{ scan.id }}/sign" class="actions col">{% include "_csrf.html" %}
+        <button class="btn sec">✍ Unterschreiben lassen</button></form>
+    </div>
+    <form method="post" action="/scans/{{ scan.id }}/rename">{% include "_csrf.html" %}
+      <label for="t">Name</label>
+      <div class="pwbox"><input type="text" id="t" name="title" value="{{ scan.title }}" maxlength="200"><button class="btn sec">Speichern</button></div>
+    </form>
+    <form method="post" action="/scans/{{ scan.id }}/delete" class="actions" data-confirm="Scan „{{ scan.title }}“ endgültig löschen?">{% include "_csrf.html" %}
+      <button class="btn sec">🗑 Löschen</button></form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+email. einfach. sicher. – Änderungsprotokoll / Change log
+© U. Hartung
+
+Zuerst Deutsch, Englisch weiter unten (Suche nach „ENGLISH“).
+German first, English below (search for "ENGLISH").
+==============================================================================
+
+DEUTSCH
+==============================================================================
+
+Version 1.7.0 – 2026-12-17
+------------------------------------------------------------------------------
+Erste Veröffentlichung auf GitHub.
+
+Neu
+  * Exchange Server im eigenen Netz: Mailversand über ein Dienstkonto (EWS), wahlweise
+    mit Stellvertretung oder Identitätswechsel, eigene Firmen-CA hinterlegbar,
+    optional Ablage im Ordner „Gesendete Elemente“.
+  * Active Directory: ausgewählte Benutzer aus dem Verzeichnis übernehmen (LDAPS oder
+    StartTLS, nur lesender Zugriff), Einladung per Mail.
+  * Upload-Anfragen mit Gültigkeit in Minuten (z. B. nur 15 Minuten).
+  * „Nach Updates suchen“ unter System → Dienste: prüft auf Klick, ob auf GitHub eine
+    neuere Version veröffentlicht ist. Es werden keine Daten der Installation übertragen
+    und nichts automatisch installiert.
+  * Administratoren sehen unten im Menü Version, Copyright und einen Link zur
+    Projektseite auf GitHub. Empfängerseiten zeigen weiterhin nur das eigene Branding.
+  * Fortgeschrittene elektronische Signatur (FES): Zertifikat je Unterschrift,
+    Zugangscode, optional Zeitstempel, Signaturprüfung und Download des CA-Zertifikats.
+  * Anleitungen: neues Kapitel „Grundvoraussetzungen für den dauerhaften Betrieb“
+    (eigene Domain, feste IPv4 ohne DS-Lite/CGNAT, Ports 80/443, Bandbreite, NTP,
+    externe Sicherung) mit Checkliste.
+
+Sicherheit
+  * Gespeicherte Passwörter (SMTP/IMAP, Microsoft 365, Exchange, Active Directory)
+    werden nie an einen geänderten Server geschickt: Wer Server, Port, Konto,
+    Verschlüsselung oder Zertifikatsprüfung ändert, muss das Passwort neu eingeben.
+  * SMTP mit Anmeldung und Verzeichniszugriff nur noch verschlüsselt. Bestehende
+    Installationen mit unverschlüsseltem SMTP senden nach dem Update weiter; erst beim
+    nächsten Speichern wird STARTTLS oder SSL verlangt.
+  * Signatur-CA wird auch bei gleichzeitigen ersten Aufrufen nur einmal erzeugt. Die
+    Signaturprüfung schlägt fehl, wenn nach der letzten Signatur etwas angehängt wurde.
+  * Zertifikatsdatei der Firmen-CA liegt in einem privaten Verzeichnis.
+
+Korrekturen
+  * Beim Speichern ohne alle Formularfelder wurden einzelne Auswahlwerte bzw. die
+    Exchange-Adresse zurückgesetzt.
+
+
+==============================================================================
+
+ENGLISH
+==============================================================================
+
+Version 1.7.0 – 2026-12-17
+------------------------------------------------------------------------------
+First release on GitHub.
+
+New
+  * On-premises Exchange Server: mail delivery via a service account (EWS), with
+    delegate access or impersonation, own company CA, optionally saved to "Sent Items".
+  * Active Directory: import selected users from the directory (LDAPS or StartTLS,
+    read-only), invitation by e-mail.
+  * Upload requests with validity in minutes (e.g. only 15 minutes).
+  * "Nach Updates suchen" (check for updates) under System → Services: checks on click
+    whether a newer version has been released on GitHub. No installation data is sent,
+    nothing is installed automatically.
+  * Administrators see version, copyright and a link to the GitHub project page at the
+    bottom of the menu. Recipient pages still show only the operator's own branding.
+  * Advanced electronic signature (AdES/FES): certificate per signature, access code,
+    optional timestamp, signature check and download of the CA certificate.
+  * Manuals: new chapter on the basic requirements for permanent operation (own domain,
+    fixed IPv4 without DS-Lite/CGNAT, ports 80/443, bandwidth, NTP, off-site backup)
+    with a checklist.
+
+Security
+  * Stored passwords (SMTP/IMAP, Microsoft 365, Exchange, Active Directory) are never
+    sent to a changed server: changing server, port, account, encryption or certificate
+    check requires re-entering the password.
+  * SMTP authentication and directory access only encrypted. Existing installations
+    using unencrypted SMTP keep sending after the update; STARTTLS or SSL is required
+    the next time the settings are saved.
+  * The signing CA is created only once, even with concurrent first requests. The
+    signature check fails if anything was appended after the last signature.
+  * The company CA certificate file is stored in a private directory.
+
+Fixes
+  * Saving without all form fields reset some selections or the Exchange address.
