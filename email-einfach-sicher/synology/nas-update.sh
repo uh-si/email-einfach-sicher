@@ -54,10 +54,13 @@ FILE=""
 for f in compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do [ -f "$f" ] && { FILE=$f; break; }; done
 [ -n "$FILE" ] || { log "FEHLER: keine Compose-Datei in $DIR"; exit 1; }
 
-IMG_LINE=$(grep -E '^\s*image:\s*\S*email-einfach-sicher:[0-9]+\.[0-9]+\.[0-9]+\s*$' "$FILE" | head -n1)
+# tr -d '\r': Compose-Dateien, die unter Windows oder im Container Manager bearbeitet wurden, haben oft CRLF-Zeilenenden
+IMG_LINE=$(tr -d '\r' < "$FILE" | grep -E '^\s*image:\s*\S*email-einfach-sicher:[0-9]+\.[0-9]+\.[0-9]+\s*$' | head -n1)
 REPO=$(echo "$IMG_LINE" | sed -E 's/^\s*image:\s*(\S+):[0-9.]+\s*$/\1/')
-CUR=$(echo "$IMG_LINE" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\s*$' | tr -d ' ')
+CUR=$(echo "$IMG_LINE" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\s*$' | tr -d ' \t\r')
+echo "$CUR" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || CUR=""
 [ -n "$CUR" ] || { log "FEHLER: Versionsnummer in $FILE nicht gefunden (Zeile image: …:1.7.2)"; exit 1; }
+echo "$REPO" | grep -qE '^[a-z0-9.:/_-]+$' || { log "FEHLER: Image-Name in $FILE nicht lesbar: $REPO"; exit 1; }
 
 newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]; }
 fetch() { if command -v curl >/dev/null 2>&1; then curl -fsSL --max-time 30 "$1"; else wget -q -T 30 -O - "$1"; fi; }
