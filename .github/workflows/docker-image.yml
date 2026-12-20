@@ -78,17 +78,17 @@ jobs:
         env:
           IMG: ghcr.io/uh-si/email-einfach-sicher:${{ steps.v.outputs.version }}
         run: |
-          mkdir -p /tmp/t/data /tmp/t/caddy && sudo chown 1026:100 /tmp/t/data /tmp/t/caddy
-          docker run -d --name t --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE \
+          mkdir -p /tmp/ees-test/data /tmp/ees-test/caddy && sudo chown 1026:100 /tmp/ees-test/data /tmp/ees-test/caddy
+          docker run -d --name ees-test --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE \
             --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=512m \
-            -e EES_AUTO_SECRETS=1 -e EES_INSTALL=image -v /tmp/t/data:/data -v /tmp/t/caddy:/caddy "$IMG"
+            -e EES_AUTO_SECRETS=1 -e EES_INSTALL=image -v /tmp/ees-test/data:/data -v /tmp/ees-test/caddy:/caddy "$IMG"
           for i in $(seq 1 30); do
-            if docker exec t python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"; then
-              docker logs t 2>&1 | grep -q "Einrichtungscode" && exit 0
+            if docker exec ees-test python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"; then
+              docker logs ees-test 2>&1 | grep -q "Einrichtungscode" && exit 0
             fi
             sleep 2
           done
-          docker logs t; exit 1
+          docker logs ees-test; exit 1
 
       - name: Image veröffentlichen
         env:
