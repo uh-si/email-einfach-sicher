@@ -57,25 +57,37 @@ elif newer "$LATEST" "$CUR"; then
   fi
 fi
 
+# Laufendes Image merken: Ein Rücksprung geht so immer auf genau diesen Stand, auch bei gleicher Versionsnummer
+RUNNING_ID=$(docker inspect -f '{{.Image}}' "$($DC -f "$FILE" ps -q app 2>/dev/null | head -n1)" 2>/dev/null)
+[ -n "$RUNNING_ID" ] || RUNNING_ID=$(docker image inspect -f '{{.Id}}' "$REPO:$CUR" 2>/dev/null)
+[ -n "$RUNNING_ID" ] && docker tag "$RUNNING_ID" "$REPO:vor-update" 2>/dev/null
+
 # Neues Image laden (bei gleicher Version: wöchentlich neu gebautes Image mit Sicherheitsupdates)
-OLD_ID=$(docker image inspect -f '{{.Id}}' "$REPO:$CUR" 2>/dev/null)
 if ! docker pull -q "$REPO:$TARGET" >/dev/null; then
   log "FEHLER: Image $REPO:$TARGET konnte nicht geladen werden. Nichts geändert."; exit 1
 fi
 NEW_ID=$(docker image inspect -f '{{.Id}}' "$REPO:$TARGET" 2>/dev/null)
 $DC -f "$FILE" pull -q caddy clamav >/dev/null 2>&1 || true
 
-RUNNING_ID=$(docker inspect -f '{{.Image}}' "$($DC -f "$FILE" ps -q app 2>/dev/null | head -n1)" 2>/dev/null)
-if [ "$TARGET" = "$CUR" ] && [ "$NEW_ID" = "${RUNNING_ID:-$OLD_ID}" ]; then
+if [ "$TARGET" = "$CUR" ] && [ "$NEW_ID" = "$RUNNING_ID" ]; then
   $DC -f "$FILE" up -d --remove-orphans >/dev/null 2>&1   # Caddy/ClamAV ggf. aktualisieren
   log "Version $CUR ist aktuell."
   exit 0
 fi
+if [ "$TARGET" = "$CUR" ] && [ "$(cat "$DIR/.update-fehlgeschlagen-image" 2>/dev/null)" = "$NEW_ID" ]; then
+  [ -n "$RUNNING_ID" ] && docker tag "$RUNNING_ID" "$REPO:$CUR"
+  log "Neubau von $CUR ist beim letzten Versuch nicht gestartet – wird übersprungen."
+  exit 0
+fi
 
 log "Sicherung vor dem Update ..."
-if ! $DC -f "$FILE" exec -T -u 1000 app python -m ees.cli backup "$KEEP"; then
+if ! OUT=$($DC -f "$FILE" exec -T -u 1000 app python -m ees.cli backup "$KEEP"); then
+  echo "$OUT"
+  [ -n "$RUNNING_ID" ] && docker tag "$RUNNING_ID" "$REPO:$CUR"
   log "FEHLER: Sicherung fehlgeschlagen – Update abgebrochen."; exit 1
 fi
+BACKUP=$(echo "$OUT" | sed -n 's/^BACKUP_FILE=//p' | tail -n1)
+log "Sicherung: $BACKUP"
 
 cp -p "$FILE" "$FILE.vor-update"
 if [ "$TARGET" != "$CUR" ]; then
@@ -84,23 +96,43 @@ fi
 log "Starte Version $TARGET ..."
 $DC -f "$FILE" up -d --remove-orphans
 
-ok=0
-for _ in $(seq 1 60); do
-  st=$(docker inspect -f '{{.State.Health.Status}}' "$($DC -f "$FILE" ps -q app | head -n1)" 2>/dev/null)
-  [ "$st" = "healthy" ] && { ok=1; break; }
-  [ "$st" = "unhealthy" ] && break
-  sleep 5
-done
-if [ $ok = 1 ]; then
+wait_healthy() {
+  for _ in $(seq 1 60); do
+    st=$(docker inspect -f '{{.State.Health.Status}}' "$($DC -f "$FILE" ps -q app | head -n1)" 2>/dev/null)
+    [ "$st" = "healthy" ] && return 0
+    [ "$st" = "unhealthy" ] && return 1
+    sleep 5
+  done
+  return 1
+}
+if wait_healthy; then
   log "Update erfolgreich: Version $TARGET läuft."
-  rm -f "$DIR/.update-fehlgeschlagen"
-  rm -f "$FILE.vor-update"
+  if [ "$TARGET" != "$CUR" ]; then rm -f "$DIR/.update-fehlgeschlagen"; fi
+  rm -f "$DIR/.update-fehlgeschlagen-image" "$FILE.vor-update"
+  docker rmi "$REPO:vor-update" >/dev/null 2>&1 || true
   docker image prune -f >/dev/null 2>&1 || true
   exit 0
 fi
-log "FEHLER: Version $TARGET startet nicht – stelle $CUR wieder her."
-[ "$TARGET" != "$CUR" ] && echo "$TARGET" > "$DIR/.update-fehlgeschlagen"
+
+log "FEHLER: Version $TARGET startet nicht – stelle den vorherigen Stand wieder her."
+if [ "$TARGET" != "$CUR" ]; then echo "$TARGET" > "$DIR/.update-fehlgeschlagen"; else echo "$NEW_ID" > "$DIR/.update-fehlgeschlagen-image"; fi
+$DC -f "$FILE" stop app >/dev/null 2>&1
+[ -n "$RUNNING_ID" ] && docker tag "$RUNNING_ID" "$REPO:$CUR"
 mv "$FILE.vor-update" "$FILE"
+if [ "$TARGET" != "$CUR" ] && [ -n "$BACKUP" ]; then
+  # Die neue Version kann die Datenbank bereits umgestellt haben: Daten auf den Stand vor dem Update zurücksetzen
+  if $DC -f "$FILE" run --rm --no-deps -T -u 1000 --entrypoint python app -c \
+      "import sys; from pathlib import Path; from ees import restore; restore.stage(Path('/data'), Path(sys.argv[1]))" \
+      "$BACKUP"; then
+    log "Daten werden auf den Stand vor dem Update zurückgesetzt (Sicherung $BACKUP)."
+  else
+    log "WARNUNG: Zurücksetzen der Daten fehlgeschlagen – bitte Protokoll prüfen."
+  fi
+fi
 $DC -f "$FILE" up -d --remove-orphans
-log "Version $CUR läuft wieder. Die Sicherung liegt in data/sicherungen. Bitte Protokoll prüfen: $LOG"
+if wait_healthy; then
+  log "Version $CUR läuft wieder. Bitte Protokoll prüfen: $LOG"
+else
+  log "FEHLER: Auch Version $CUR startet nicht. Bitte im Container Manager das Protokoll von …-app-1 prüfen."
+fi
 exit 1

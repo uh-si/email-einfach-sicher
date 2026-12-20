@@ -23,14 +23,17 @@ jobs:
         id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${{ github.event.release.tag_name }}"
+          if [ "$EVENT" = "release" ]; then
+            TAG="$RELEASE_TAG"
           else
-            TAG=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
+            TAG=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
           fi
           V="${TAG#v}"
-          echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Ungültige Version: $TAG"; exit 1; }
+          echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Ungültige Version"; exit 1; }
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
@@ -39,9 +42,11 @@ jobs:
           ref: ${{ steps.v.outputs.tag }}
 
       - name: Version mit VERSION abgleichen
+        env:
+          V: ${{ steps.v.outputs.version }}
         run: |
           FILE="$(cat email-einfach-sicher/VERSION)"
-          [ "$FILE" = "${{ steps.v.outputs.version }}" ] || { echo "::error::Tag ${{ steps.v.outputs.version }} passt nicht zu VERSION ($FILE)"; exit 1; }
+          [ "$FILE" = "$V" ] || { echo "::error::Tag $V passt nicht zu VERSION ($FILE)"; exit 1; }
 
       - uses: docker/setup-buildx-action@v3
 
@@ -51,13 +56,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Image bauen (noch nicht veröffentlichen)
+        uses: docker/build-push-action@v6
         with:
           context: email-einfach-sicher/app
           platforms: linux/amd64
           pull: true
           no-cache: ${{ github.event_name == 'schedule' }}
-          push: true
+          load: true
+          push: false
           tags: |
             ghcr.io/uh-si/email-einfach-sicher:${{ steps.v.outputs.version }}
             ghcr.io/uh-si/email-einfach-sicher:latest
@@ -67,12 +74,25 @@ jobs:
             org.opencontainers.image.source=https://github.com/uh-si/email-einfach-sicher
             org.opencontainers.image.licenses=MIT
 
-      - name: Image prüfen (startet und antwortet)
+      - name: Image prüfen (startet als NAS-Variante und antwortet)
+        env:
+          IMG: ghcr.io/uh-si/email-einfach-sicher:${{ steps.v.outputs.version }}
         run: |
-          docker run -d --name t -e EES_AUTO_SECRETS=1 -e EES_DATA=/tmp/d -e EES_CADDY_DIR=/tmp/c \
-            ghcr.io/uh-si/email-einfach-sicher:${{ steps.v.outputs.version }}
+          mkdir -p /tmp/t/data /tmp/t/caddy && sudo chown 1026:100 /tmp/t/data /tmp/t/caddy
+          docker run -d --name t --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE \
+            --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=512m \
+            -e EES_AUTO_SECRETS=1 -e EES_INSTALL=image -v /tmp/t/data:/data -v /tmp/t/caddy:/caddy "$IMG"
           for i in $(seq 1 30); do
-            docker exec t python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)" && exit 0
+            if docker exec t python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"; then
+              docker logs t 2>&1 | grep -q "Einrichtungscode" && exit 0
+            fi
             sleep 2
           done
           docker logs t; exit 1
+
+      - name: Image veröffentlichen
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          docker push "ghcr.io/uh-si/email-einfach-sicher:$V"
+          docker push ghcr.io/uh-si/email-einfach-sicher:latest

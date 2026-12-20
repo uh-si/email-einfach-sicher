@@ -168,23 +168,39 @@ Sie finden ihn auch später im Installationsprogramm (Übersicht) oder in `/opt/
 
 Für Synology-NAS mit **Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, Paket **Container Manager**) gibt es zu
 jedem Release ein fertiges Image: `ghcr.io/uh-si/email-einfach-sicher:<Version>`. ARM-Modelle werden nicht unterstützt.
+Das NAS braucht **mindestens 4 GB Arbeitsspeicher**, weil der Virenscanner (ClamAV) allein etwa 1,5–2 GB belegt.
+Geben Sie dem NAS eine **feste IP-Adresse** im Netz.
 
-1. File Station: im freigegebenen Ordner `docker` den Ordner `email-einfach-sicher` mit den Unterordnern `data` und `caddy` anlegen.
+1. File Station: im freigegebenen Ordner `docker` den Ordner `email-einfach-sicher` anlegen. Die Unterordner `data`
+   und `caddy` legt das Image selbst an.
 2. Container Manager → **Projekt** → **Erstellen**: Name `email-einfach-sicher`, Pfad `/docker/email-einfach-sicher`,
    „docker-compose.yml erstellen“ und den Inhalt von [`synology/docker-compose.yml`](synology/docker-compose.yml) einfügen.
 3. Container `email-einfach-sicher-app-1` → **Protokoll**: Dort steht der **Einrichtungscode**
    (`ERSTEINRICHTUNG: … Einrichtungscode: XXXX-XXXX-XXXX`).
-4. Im Browser `http://<IP-des-NAS>:8080` öffnen und den Einrichtungsassistenten (Abschnitt 4) durchlaufen.
+4. Im Browser `http://<IP-des-NAS>:8080` öffnen. Der Assistent fragt zuerst: **Neu einrichten** (weiter mit
+   Abschnitt 4) oder **Aus Sicherung wiederherstellen**. Wiederherstellen lassen sich Sicherungen von `backup.sh`,
+   `manage.sh`, dem Installationsprogramm und aus dem Image selbst, auch aus älteren Versionen.
 
-DSM belegt die Ports 80/443 selbst, deshalb verwendet das Image **8080 und 8443**. Im Router extern 80 → NAS 8080 und
-extern 443 → NAS 8443 weiterleiten und im Assistenten als öffentlichen HTTPS-Port 443 eintragen. Alternativ den
-Reverse-Proxy von DSM nutzen und im Assistenten „Eigener Reverse-Proxy“ wählen.
+**Ports und Netzwerkanschluss:** Oben in der Compose-Datei stehen unter `x-einstellungen` der HTTP-Port (Vorgabe
+`8080`), der HTTPS-Port (Vorgabe `8443`) und `netzwerk` (Vorgabe `0.0.0.0` = alle Anschlüsse). Für eine bestimmte
+LAN-Schnittstelle dort deren feste IP-Adresse eintragen. DSM belegt 80/443 selbst. Im Router extern 80 → NAS-HTTP-Port
+und extern 443 → NAS-HTTPS-Port weiterleiten und im Assistenten als öffentlichen HTTPS-Port 443 eintragen. Alternativ
+den Reverse-Proxy von DSM nutzen und im Assistenten „Eigener Reverse-Proxy“ wählen.
+
+**Automatische Updates:** [`synology/nas-update.sh`](synology/nas-update.sh) in den Projektordner kopieren und in
+DSM → Systemsteuerung → **Aufgabenplaner** → Erstellen → Geplante Aufgabe → Benutzerdefiniertes Script als Benutzer
+`root` täglich (z. B. 03:30) ausführen: `sh /volume1/docker/email-einfach-sicher/nas-update.sh`. Das Skript findet neue
+Versionen auf GitHub, holt das wöchentlich mit Systemupdates neu gebaute Image, legt vorher eine Sicherung in
+`data/sicherungen` an und stellt bei einem Fehler automatisch die alte Version samt Datenstand wieder her. Protokoll:
+`update.log` im Projektordner. Ohne Skript: Projekt stoppen, Versionsnummer in der Zeile `image:` ändern, Projekt neu
+erstellen.
+
+**Sicherung und Umzug:** Administration → **System** → **Sicherung** lädt eine Sicherung mit Hauptschlüssel herunter.
+Sie lässt sich auf einem anderen NAS im Assistenten oder auf einem Ubuntu-Server mit `sudo bash manage.sh restore <Datei>`
+zurückspielen. Umgekehrt nimmt der Assistent auf dem NAS Sicherungen eines Ubuntu-Servers an.
 
 > **Wichtig:** Hauptschlüssel und Einrichtungscode stehen in `data/.secrets.env`. Sichern Sie den ganzen Ordner
-> `/docker/email-einfach-sicher` regelmäßig, z. B. mit Hyper Backup.
-
-**Update:** Projekt stoppen, in der Zeile `image:` die Versionsnummer ändern, speichern und das Projekt neu erstellen.
-Daten und Einstellungen bleiben erhalten.
+> `/docker/email-einfach-sicher` zusätzlich regelmäßig, z. B. mit Hyper Backup.
 
 ---
 

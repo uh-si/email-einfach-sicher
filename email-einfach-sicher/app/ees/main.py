@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
     db.init_db()
     if cfg().auto_secrets:
         from . import restore as _restore
-        (cfg().data_dir / _restore.BACKUP_TMP).unlink(missing_ok=True)   # abgebrochener Download
+        _restore.cleanup_temp(cfg().data_dir)   # Reste abgebrochener Sicherungen/Uploads
         try:
             info = _restore.finish_after_start(cfg().data_dir, cfg().caddy_dir)
             if info is not None:

@@ -8,7 +8,7 @@
   sudo docker compose exec app python -m ees.cli info             # Status (key=value)
   sudo docker compose exec app python -m ees.cli ports-changed 443 8443
   sudo docker compose exec app python -m ees.cli ip-access 203.0.113.10   # Notfallzugang über IP
-  docker compose exec app python -m ees.cli backup [Anzahl]   # nur fertiges Image: Sicherung nach data/sicherungen
+  docker compose exec -u 1000 app python -m ees.cli backup [Anzahl]   # nur fertiges Image: Sicherung nach data/sicherungen
 """
 import sys
 
@@ -17,7 +17,21 @@ from .config import cfg
 from .security import create_user_token
 
 
+def _drop_root() -> None:
+    """Im fertigen Image läuft „docker compose exec“ als root: Dateien sollen trotzdem dem Benutzer app gehören."""
+    import os
+    if os.getuid() == 0 and os.environ.get("EES_AUTO_SECRETS") == "1":
+        try:
+            os.setgroups([])
+            os.setgid(1000)
+            os.setuid(1000)
+        except OSError:
+            print("Hinweis: Bitte mit „docker compose exec -u 1000 app …“ aufrufen.")
+            raise SystemExit(1)
+
+
 def main(argv: list[str]) -> int:
+    _drop_root()
     cfg().ensure_dirs()
     db.init_db()
     if len(argv) < 1:

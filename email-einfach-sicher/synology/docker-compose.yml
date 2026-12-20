@@ -42,7 +42,6 @@ services:
     volumes:
       - ./data:/data
       - ./caddy:/caddy
-      - ./wiederherstellung:/restore   # hier abgelegte Sicherungen bietet der Einrichtungsassistent an
     networks: [internal]
     logging: *logging
     read_only: true

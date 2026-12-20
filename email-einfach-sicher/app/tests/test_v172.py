@@ -119,7 +119,7 @@ def test_inspect_rejects_newer_version_and_missing_key(tmp_path):
         restore.inspect(q)
 
 
-def test_stage_and_apply_roundtrip(tmp_path, monkeypatch):
+def test_stage_and_apply_roundtrip(tmp_path):
     data = tmp_path / "data"
     data.mkdir()
     (data / "ees.db").write_bytes(b"alt")
@@ -169,3 +169,46 @@ def test_finish_after_restore_keeps_public_port(tmp_path):
     assert settings.get("public_https_port") == 443
     assert not (caddy / "Caddyfile").exists() and not (data / restore.DONE).exists()
     assert restore.finish_after_start(data, caddy) is None
+
+
+def test_apply_pending_resumes_after_crash_without_losing_old_data(tmp_path):
+    import json
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "ees.db").write_bytes(b"alt")
+    (data / "files").mkdir()
+    (data / "files" / "x").write_bytes(b"alte-datei")
+    restore.stage(data, _good(tmp_path))
+    # Absturz simulieren: Phase 1 begonnen, nur ein Teil des alten Stands beiseitegelegt
+    marker = data / restore.MARKER
+    info = json.loads(marker.read_text())
+    info["phase"] = 1
+    marker.write_text(json.dumps(info))
+    (data / restore.OLD).mkdir()
+    (data / "ees.db").rename(data / restore.OLD / "ees.db")
+    assert restore.apply_pending(data)
+    assert (data / restore.OLD / "ees.db").read_bytes() == b"alt"
+    assert (data / restore.OLD / "files" / "x").read_bytes() == b"alte-datei"
+    assert (data / "files" / "ab").read_bytes() == b"verschluesselt"
+
+
+def test_parallel_backups_use_separate_temp_files(tmp_path):
+    import threading
+    data, caddy = tmp_path / "data", tmp_path / "caddy"
+    data.mkdir(); caddy.mkdir()
+    _db(data / "ees.db")
+    errors = []
+
+    def run(i):
+        try:
+            restore.create_backup(data, caddy, tmp_path / f"b{i}.tar.gz", include_files=True, secret_key="K",
+                                  setup_code="C", https_port=443, version="1.7.2")
+        except Exception as e:  # pragma: no cover
+            errors.append(e)
+    ts = [threading.Thread(target=run, args=(i,)) for i in range(4)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not errors
+    for i in range(4):
+        assert "data/ees-backup.db" in tarfile.open(tmp_path / f"b{i}.tar.gz").getnames()
+    assert not list(data.glob(restore.TMP_PREFIX + "*"))

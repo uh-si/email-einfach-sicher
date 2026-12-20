@@ -23,15 +23,14 @@ from pathlib import Path
 
 log = logging.getLogger("ees.restore")
 
-DROP_DIR = "wiederherstellung"        # Hier kann man Sicherungen per File Station ablegen
 AUTO_DIR = "sicherungen"              # Automatische Sicherungen vor Updates (nas-update.sh)
 UPLOAD_PREFIX = ".restore-upload-"   # im Browser hochgeladene Sicherungen (im Datenordner)
 STAGING = ".restore-staging"
 MARKER = ".restore-pending.json"
 DONE = ".restore-done.json"
 OLD = ".vor-wiederherstellung"
-KEEP_IN_DATA = {STAGING, MARKER, OLD, DROP_DIR, AUTO_DIR, ".secrets.env"}
-BACKUP_TMP = ".sicherung-download.tar.gz"
+KEEP_IN_DATA = {STAGING, MARKER, OLD, AUTO_DIR, ".secrets.env"}
+TMP_PREFIX = ".sicherung-"             # temporäre Dateien beim Erstellen einer Sicherung
 _ALLOWED = re.compile(r"^(\.env|VERSION|caddy(/.*)?|data(/.*)?)$")
 _VALUE = re.compile(r"^[A-Za-z0-9+/=_.:-]+$")
 _FILENAME = re.compile(r"^[A-Za-z0-9._-]+\.tar\.gz$")
@@ -112,45 +111,12 @@ def inspect(path: Path) -> dict:
             "has_files": has_files}
 
 
-def drop_dir() -> Path:
-    """Ordner „wiederherstellung“ im Projektordner auf dem NAS (in der Compose-Datei als /restore eingebunden)."""
-    return Path(os.environ.get("EES_RESTORE_DIR", "/restore"))
-
-
-def list_drop() -> list[dict]:
-    """Sicherungen, die per File Station in den Ordner „wiederherstellung“ gelegt wurden."""
-    d = drop_dir()
-    out = []
-    try:
-        entries = sorted(d.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True) if d.is_dir() else []
-    except OSError:
-        entries = []
-    for p in entries:
-        try:
-            if p.is_file() and not p.is_symlink() and _FILENAME.match(p.name):
-                out.append({"name": p.name, "size": p.stat().st_size})
-        except OSError:
-            continue
-    return out
-
-
-def drop_file(name: str) -> Path:
-    if not _FILENAME.match(name or ""):
-        raise RestoreError("Ungültiger Dateiname.")
-    p = drop_dir() / name
-    if not p.is_file() or p.is_symlink():
-        raise RestoreError("Sicherung nicht gefunden.")
-    if not os.access(p, os.R_OK):
-        raise RestoreError("Die Datei kann nicht gelesen werden. Bitte das Projekt einmal neu starten und erneut versuchen.")
-    return p
-
-
 def upload_path(data_dir: Path) -> Path:
     import secrets
     return data_dir / f"{UPLOAD_PREFIX}{secrets.token_hex(6)}.tar.gz"
 
 
-def stage(data_dir: Path, path: Path) -> dict:
+def stage(data_dir: Path, path: Path, access_ip: str = "") -> dict:
     """Prüft und entpackt die Sicherung; übernommen wird sie beim nächsten Start."""
     info = inspect(path)
     st = data_dir / STAGING
@@ -183,24 +149,37 @@ def stage(data_dir: Path, path: Path) -> dict:
     marker = data_dir / MARKER
     fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        json.dump({k: info[k] for k in ("key", "code", "tz", "version", "old_https_port", "has_files")}, f)
-    if path.name.startswith(UPLOAD_PREFIX) or path.parent == drop_dir():
-        try:
-            path.unlink(missing_ok=True)   # enthält den Hauptschlüssel – nicht liegen lassen
-        except OSError:
-            log.warning("Sicherung %s konnte nicht gelöscht werden – bitte von Hand löschen.", path.name)
+        json.dump({**{k: info[k] for k in ("key", "code", "tz", "version", "old_https_port", "has_files")},
+                   "access_ip": access_ip, "phase": 0}, f)
+    if path.name.startswith(UPLOAD_PREFIX):
+        path.unlink(missing_ok=True)   # enthält den Hauptschlüssel – nicht liegen lassen
     return info
 
 
+def _save_marker(marker: Path, info: dict) -> None:
+    tmp = marker.with_name(marker.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(info, f)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(marker)
+
+
 def apply_pending(data_dir: Path) -> bool:
-    """Beim Start: vorbereitete Wiederherstellung übernehmen. True, wenn etwas übernommen wurde."""
+    """Beim Start: vorbereitete Wiederherstellung übernehmen. True, wenn etwas übernommen wurde.
+
+    Absturzsicher: Der Fortschritt steht im Marker (phase 1 = alter Stand wird beiseitegelegt, phase 2 = neuer Stand
+    wird eingesetzt). Nach einem Abbruch wird an derselben Stelle fortgesetzt; der alte Stand wird nie gelöscht.
+    """
     from .config import write_auto_secrets
     marker, st = data_dir / MARKER, data_dir / STAGING / "data"
     if not marker.exists():
         return False
     try:
         info = json.loads(marker.read_text())
-        if not st.is_dir() or not (st / "ees.db").exists():
+        phase = int(info.get("phase", 0))
+        if phase == 0 and (not st.is_dir() or not (st / "ees.db").exists()):
             raise ValueError("unvollständig")
     except (ValueError, OSError):
         log.error("Vorbereitete Wiederherstellung ist unvollständig und wird verworfen.")
@@ -208,24 +187,31 @@ def apply_pending(data_dir: Path) -> bool:
         shutil.rmtree(data_dir / STAGING, ignore_errors=True)
         return False
     old = data_dir / OLD
-    shutil.rmtree(old, ignore_errors=True)
-    old.mkdir(mode=0o700)
-    prev_code = ""
-    sec = data_dir / ".secrets.env"
-    if sec.exists():
-        prev_code = _parse_env(sec.read_text()).get("EES_SETUP_CODE", "")
-        shutil.copy2(sec, old / ".secrets.env")
-    for p in list(data_dir.iterdir()):
-        if p.name not in KEEP_IN_DATA:
-            p.rename(old / p.name)
-    for p in list(st.iterdir()):
-        p.rename(data_dir / p.name)
+    if phase == 0:
+        shutil.rmtree(old, ignore_errors=True)   # Stand einer früheren Wiederherstellung
+        old.mkdir(mode=0o700)
+        sec = data_dir / ".secrets.env"
+        if sec.exists():
+            info["prev_code"] = _parse_env(sec.read_text()).get("EES_SETUP_CODE", "")
+            shutil.copy2(sec, old / ".secrets.env")
+        info["phase"] = phase = 1
+        _save_marker(marker, info)
+    if phase == 1:
+        for p in list(data_dir.iterdir()):
+            if p.name not in KEEP_IN_DATA and not p.name.startswith(MARKER):
+                p.rename(old / p.name)
+        info["phase"] = phase = 2
+        _save_marker(marker, info)
+    if st.is_dir():
+        for p in list(st.iterdir()):
+            if not (data_dir / p.name).exists():
+                p.rename(data_dir / p.name)
     if not info.get("has_files") and (old / "files").is_dir() and not (data_dir / "files").exists():
         (old / "files").rename(data_dir / "files")   # Konfigurationssicherung: vorhandene Dateien behalten
-    write_auto_secrets(data_dir, info["key"], info.get("code") or prev_code)
-    done = data_dir / DONE
-    done.write_text(json.dumps({"version": info.get("version", ""), "old_https_port": info.get("old_https_port", 443),
-                                "tz": info.get("tz", "")}))
+    write_auto_secrets(data_dir, info["key"], info.get("code") or info.get("prev_code", ""))
+    (data_dir / DONE).write_text(json.dumps({"version": info.get("version", ""),
+                                             "old_https_port": info.get("old_https_port", 443),
+                                             "access_ip": info.get("access_ip", "")}))
     shutil.rmtree(data_dir / STAGING, ignore_errors=True)
     marker.unlink(missing_ok=True)
     log.warning("Wiederherstellung übernommen (Sicherung aus Version %s). Vorheriger Stand: %s",
@@ -246,7 +232,12 @@ def finish_after_start(data_dir: Path, caddy_dir: Path) -> dict | None:
     # Links behalten den bisherigen öffentlichen Port (z. B. 443), auch wenn der Container intern 8443 nutzt
     if settings.get("public_https_port") in (0, None) and settings.get("tls_mode") == "auto":
         settings.set_("public_https_port", int(info.get("old_https_port") or 443))
-    (caddy_dir / "Caddyfile").unlink(missing_ok=True)   # wird aus den übernommenen Einstellungen neu erzeugt
+    # Webserver-Konfiguration aus den übernommenen Einstellungen neu schreiben. Der Zugang über die IP-Adresse,
+    # über die wiederhergestellt wurde, bleibt erhalten (z. B. solange DNS noch auf den alten Server zeigt).
+    from . import caddy
+    ip = info.get("access_ip") or ""
+    (caddy_dir / "Caddyfile").unlink(missing_ok=True)
+    caddy.write(setup_ip=ip if caddy.is_ip(ip) else None)
     done.unlink(missing_ok=True)
     return info
 
@@ -257,13 +248,27 @@ def auto_backup(data_dir: Path, caddy_dir: Path, *, keep: int, **kw) -> Path:
     d = data_dir / AUTO_DIR
     d.mkdir(mode=0o700, exist_ok=True)
     out = d / f"sicherung-{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.tar.gz"
-    tmp = d / (".tmp-" + out.name)
+    tmp = data_dir / f"{TMP_PREFIX}{os.getpid()}-{out.name}"
     create_backup(data_dir, caddy_dir, tmp, include_files=True, **kw)
-    tmp.rename(out)
+    tmp.replace(out)
     old = sorted(d.glob("sicherung-*.tar.gz"))[:-keep] if keep > 0 else []
     for p in old:
         p.unlink(missing_ok=True)
     return out
+
+
+def new_download_path(data_dir: Path) -> Path:
+    import tempfile
+    fd, name = tempfile.mkstemp(dir=data_dir, prefix=TMP_PREFIX, suffix=".tar.gz")
+    os.close(fd)
+    return Path(name)
+
+
+def cleanup_temp(data_dir: Path) -> None:
+    """Beim Start: Reste abgebrochener Sicherungen und Uploads entfernen."""
+    for pat in (TMP_PREFIX + "*", UPLOAD_PREFIX + "*"):
+        for p in data_dir.glob(pat):
+            p.unlink(missing_ok=True)
 
 
 def restart_soon(delay: float = 1.5) -> None:
@@ -280,8 +285,10 @@ def create_backup(data_dir: Path, caddy_dir: Path, out: Path, *, include_files: 
                   setup_code: str, https_port: int, version: str) -> Path:
     """Sicherung im Format von backup.sh – lässt sich auch auf einem Ubuntu-Server einspielen."""
     import io
-    tmpdb = data_dir / "ees-backup.db"
-    tmpdb.unlink(missing_ok=True)
+    import tempfile
+    fd, name = tempfile.mkstemp(dir=data_dir, prefix=TMP_PREFIX, suffix=".db")
+    os.close(fd)
+    tmpdb = Path(name)
     src = sqlite3.connect(data_dir / "ees.db")
     dst = sqlite3.connect(tmpdb)
     try:
@@ -300,7 +307,7 @@ def create_backup(data_dir: Path, caddy_dir: Path, out: Path, *, include_files: 
 
     def keep(ti: tarfile.TarInfo):
         n = _norm(ti.name)
-        if n == "data/ees-backup.db" or _SKIP_DATA.match(n) or (not include_files and re.match(r"^data/files(/|$)", n)):
+        if _SKIP_DATA.match(n) or (not include_files and re.match(r"^data/files(/|$)", n)):
             return None
         if not (ti.isreg() or ti.isdir()):
             return None

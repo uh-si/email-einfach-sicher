@@ -635,16 +635,17 @@ def system_backup(request: Request, password: str = Form(""), include_files: str
     need = 0
     for root, dirs, files in os.walk(data):
         rel = Path(root).relative_to(data).parts
-        if rel and rel[0] in ("uploads", "maildebug", restore.OLD, restore.STAGING, restore.DROP_DIR):
+        if rel and (rel[0] in ("uploads", "maildebug", restore.OLD, restore.STAGING, restore.AUTO_DIR)):
             dirs[:] = []
             continue
         if not with_files and rel and rel[0] == "files":
             dirs[:] = []
             continue
-        need += sum((Path(root) / f).stat().st_size for f in files if (Path(root) / f).is_file())
+        need += sum((Path(root) / f).stat().st_size for f in files
+                    if (Path(root) / f).is_file() and not f.startswith((restore.TMP_PREFIX, restore.UPLOAD_PREFIX)))
     if need + need // 10 + 200 * 1024 * 1024 > shutil.disk_usage(data).free:
         return redirect("/admin/system", "Nicht genug Speicherplatz für die Sicherung. Versuchen Sie es ohne Dateien.", "error")
-    out = data / restore.BACKUP_TMP
+    out = restore.new_download_path(data)
     restore.create_backup(data, cfg().caddy_dir, out, include_files=with_files, secret_key=cfg().secret_key,
                           setup_code=cfg().setup_code, https_port=settings.public_https_port(), version=__version__)
     db.log_event("backup_download", user_id=user["id"], ip=client_ip(request),

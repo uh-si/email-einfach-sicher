@@ -51,7 +51,7 @@ def setup_start(request: Request, step: str = ""):
         return redirect("/login")
     v = settings.get_all()
     if cfg().auto_secrets and (step == "restore" or (not step and not (v["domain"] or v["public_url"]))):
-        return render(request, "setup_choice.html", dropped=restore.list_drop())
+        return render(request, "setup_choice.html")
     if step == "server" or not (v["domain"] or v["public_url"]):
         return render(request, "setup_server.html", v=v, host=_host(request), scheme=request.url.scheme,
                       ports=_ports())
@@ -165,22 +165,6 @@ def _restore_allowed() -> bool:
     return cfg().auto_secrets and setup_needed()
 
 
-@router.post("/setup/restore")
-def setup_restore(request: Request, setup_code: str = Form(""), name: str = Form("")):
-    if not _restore_allowed():
-        return redirect("/login")
-    err = _code_ok(request, setup_code)
-    if not err:
-        try:
-            info = restore.stage(cfg().data_dir, restore.drop_file(name))
-        except restore.RestoreError as e:
-            err = str(e)
-    if err:
-        return render(request, "setup_choice.html", error=err, dropped=restore.list_drop())
-    restore.restart_soon(3)
-    return render(request, "setup_restore_done.html", info=info)
-
-
 @router.put("/setup/restore-upload")
 async def setup_restore_upload(request: Request):
     from fastapi.concurrency import run_in_threadpool
@@ -191,17 +175,29 @@ async def setup_restore_upload(request: Request):
     if err:
         return JSONResponse({"error": err}, status_code=403)
     d = cfg().data_dir
-    target = restore.upload_path(d)
     try:
         size = int(request.headers.get("content-length") or 0)
-        free = shutil.disk_usage(d).free
-        if size and size * 2 + 200 * 1024 * 1024 > free:
-            return JSONResponse({"error": "Nicht genug Speicherplatz auf dem NAS (benötigt etwa das Doppelte der Sicherung)."},
-                                status_code=507)
+    except ValueError:
+        size = 0
+    if size <= 0:
+        return JSONResponse({"error": "Bitte die Sicherungsdatei auswählen."}, status_code=411)
+    room = shutil.disk_usage(d).free - 200 * 1024 * 1024
+    if size * 2 > room:
+        return JSONResponse({"error": "Nicht genug Speicherplatz auf dem NAS (benötigt etwa das Doppelte der Sicherung)."},
+                            status_code=507)
+    target = restore.upload_path(d)
+    try:
+        written = 0
         with open(target, "wb") as f:
             async for chunk in request.stream():
+                written += len(chunk)
+                if written > size:
+                    raise restore.RestoreError("Die Übertragung ist größer als angekündigt – abgebrochen.")
                 f.write(chunk)
-        info = await run_in_threadpool(restore.stage, cfg().data_dir, target)
+        if written != size:
+            raise restore.RestoreError("Die Übertragung wurde unterbrochen. Bitte erneut versuchen.")
+        host = _host(request)
+        info = await run_in_threadpool(restore.stage, d, target, host if caddy.is_ip(host) else "")
     except restore.RestoreError as e:
         target.unlink(missing_ok=True)
         return JSONResponse({"error": str(e)}, status_code=400)
