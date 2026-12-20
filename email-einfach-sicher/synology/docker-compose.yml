@@ -2,7 +2,20 @@
 # Vorher in der File Station anlegen: /docker/email-einfach-sicher/data und /docker/email-einfach-sicher/caddy
 # Danach: Container Manager > Projekt > Erstellen > Pfad /docker/email-einfach-sicher > diese Datei einfügen.
 # Den Einrichtungscode zeigt das Protokoll des Containers "email-einfach-sicher-app-1".
+# Voraussetzung: Synology mit Intel/AMD-Prozessor und mindestens 4 GB RAM (der Virenscanner braucht ca. 1,5–2 GB).
+# Automatische Updates: synology/nas-update.sh als tägliche Aufgabe im DSM-Aufgabenplaner (Benutzer root).
 name: email-einfach-sicher
+
+# ---------------------------------------------------------------------------------------------------------
+# EINSTELLUNGEN – nur hier ändern, danach das Projekt neu erstellen
+#   HTTP-Port / HTTPS-Port: Ports am NAS (DSM selbst belegt 80 und 443). Im Router auf diese Ports weiterleiten.
+#   Netzwerk: 0.0.0.0 = über alle Netzwerkanschlüsse erreichbar. Nur über einen bestimmten LAN-Anschluss:
+#             dessen feste IP eintragen, z. B. "192.168.2.10" (DSM: Systemsteuerung → Netzwerk → Netzwerkschnittstelle).
+# ---------------------------------------------------------------------------------------------------------
+x-einstellungen:
+  http_port: &http_port "8080"
+  https_port: &https_port "8443"
+  netzwerk: &bind_ip "0.0.0.0"
 
 x-logging: &logging
   driver: json-file
@@ -22,13 +35,14 @@ services:
       EES_DATA: /data
       EES_CADDY_DIR: /caddy
       EES_CLAMAV_HOST: clamav
-      EES_CLAMAV: "0"                # 1 = Virenscanner nutzen (unten "profiles" entfernen, braucht ca. 3 GB RAM)
-      EES_HTTP_PORT: "8080"          # muss zu den Ports bei "caddy" passen
-      EES_HTTPS_PORT: "8443"
+      EES_CLAMAV: "1"                # Virenscanner (braucht ein NAS mit mindestens 4 GB RAM, siehe Anleitung 10)
+      EES_HTTP_PORT: *http_port
+      EES_HTTPS_PORT: *https_port
       TZ: Europe/Berlin
     volumes:
       - ./data:/data
       - ./caddy:/caddy
+      - ./wiederherstellung:/restore   # hier abgelegte Sicherungen bietet der Einrichtungsassistent an
     networks: [internal]
     logging: *logging
     read_only: true
@@ -42,10 +56,10 @@ services:
     image: caddy:2
     restart: unless-stopped
     command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
-    ports:
-      - "8080:80"
-      - "8443:443"
-      - "8443:443/udp"
+    ports:   # Werte kommen aus EINSTELLUNGEN oben
+      - { target: 80, published: *http_port, host_ip: *bind_ip, protocol: tcp }
+      - { target: 443, published: *https_port, host_ip: *bind_ip, protocol: tcp }
+      - { target: 443, published: *https_port, host_ip: *bind_ip, protocol: udp }
     volumes:
       - ./caddy:/etc/caddy:ro
       - caddy_data:/data
@@ -62,7 +76,6 @@ services:
   clamav:
     image: clamav/clamav:stable
     restart: unless-stopped
-    profiles: [clamav]
     # Einstellungen für große Anhänge (bis 2 GB) direkt hier, damit keine zusätzliche Datei nötig ist
     entrypoint:
       - /bin/sh
@@ -83,6 +96,7 @@ services:
         MaxThreads 4
         ReadTimeout 600
         CommandReadTimeout 600
+        ConcurrentDatabaseReload no
         CONF
         exec /init
     volumes:

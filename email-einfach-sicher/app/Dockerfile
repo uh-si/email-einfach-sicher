@@ -25,7 +25,8 @@ WORKDIR /app
 COPY requirements.txt constraints.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 COPY ees ./ees
-COPY --chmod=755 entrypoint.sh /usr/local/bin/ees-entrypoint
+COPY entrypoint.sh /usr/local/bin/ees-entrypoint
+RUN chmod 755 /usr/local/bin/ees-entrypoint
 
 USER app
 EXPOSE 8000

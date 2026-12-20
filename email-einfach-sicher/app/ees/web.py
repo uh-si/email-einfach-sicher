@@ -24,7 +24,7 @@ env.filters["dateinput"] = lambda ts: datetime.date.fromtimestamp(ts).isoformat(
 
 EVENT_LABELS = {
     "created": "Sendung erstellt", "mail_sent": "Mail versendet", "mail_failed": "Mailversand fehlgeschlagen",
-    "opened": "Geöffnet", "download": "Heruntergeladen", "zip": "Als ZIP heruntergeladen",
+    "opened": "Geöffnet", "backup_download": "Sicherung heruntergeladen", "download": "Heruntergeladen", "zip": "Als ZIP heruntergeladen",
     "failed_pw": "Falsches Passwort", "locked": "Gesperrt (zu viele Fehlversuche)", "unlocked": "Sperre aufgehoben",
     "reply": "Antwort erhalten", "reply_received": "Antwort eingegangen", "expired": "Abgelaufen und gelöscht", "deleted": "Manuell gelöscht",
     "extended": "Verlängert", "owner_download": "Vom Absender heruntergeladen", "uploaded": "Dateien hochgeladen",

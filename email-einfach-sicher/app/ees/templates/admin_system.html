@@ -29,6 +29,15 @@
     Letztes Aufräumen: {{ v.last_cleanup|date }}</div>
     <div class="actions">
       <form method="post" action="/admin/system/update-check">{% include "_csrf.html" %}<button class="btn sec small">Nach Updates suchen</button></form></div></div>
+  {% if install_image %}
+  <div class="card"><h3>Sicherung</h3>
+    <div class="small">Enthält Datenbank, Einstellungen und den <strong>Hauptschlüssel</strong>. Lässt sich hier im Einrichtungsassistenten
+      oder mit dem Installationsprogramm auf einem Ubuntu-Server wiederherstellen. Sicher aufbewahren!</div>
+    <form method="post" action="/admin/system/backup">{% include "_csrf.html" %}
+      <label class="inline"><input type="checkbox" name="include_files" value="1" checked> mit Dateien (Sendungen, Anhänge)</label>
+      <input type="password" name="password" placeholder="Ihr Passwort" autocomplete="current-password" required style="max-width:220px">
+      <div class="actions"><button class="btn sec small">Sicherung herunterladen</button></div></form></div>
+  {% endif %}
   <div class="card"><h3>Sendungen</h3>
     <div class="small">Versendet, aktiv: {{ counts.active }}<br>Versendet, gesamt: {{ counts.total }}<br>davon vertraulich: {{ counts.secure }}<br>Im Eingang: {{ counts.inbox_active }}</div>
     <div class="actions">

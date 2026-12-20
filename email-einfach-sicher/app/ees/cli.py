@@ -8,6 +8,7 @@
   sudo docker compose exec app python -m ees.cli info             # Status (key=value)
   sudo docker compose exec app python -m ees.cli ports-changed 443 8443
   sudo docker compose exec app python -m ees.cli ip-access 203.0.113.10   # Notfallzugang über IP
+  docker compose exec app python -m ees.cli backup [Anzahl]   # nur fertiges Image: Sicherung nach data/sicherungen
 """
 import sys
 
@@ -54,6 +55,18 @@ def main(argv: list[str]) -> int:
             return 1
         caddy.write(setup_ip=argv[1])
         print(f"Zugang über http://{'[' + argv[1] + ']' if ':' in argv[1] else argv[1]} ist freigeschaltet.")
+        return 0
+    if cmd == "backup":
+        # Fertiges Docker-Image (NAS): Sicherung vor automatischen Updates. Auf Ubuntu übernimmt das backup.sh.
+        from . import restore
+        if not cfg().auto_secrets:
+            print("Nur im fertigen Docker-Image verfügbar – auf dem Server bitte backup.sh verwenden.")
+            return 1
+        keep = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 7
+        out = restore.auto_backup(cfg().data_dir, cfg().caddy_dir, keep=keep, secret_key=cfg().secret_key,
+                                  setup_code=cfg().setup_code, https_port=settings.public_https_port(),
+                                  version=__version__)
+        print(f"BACKUP_FILE={out}")
         return 0
     if cmd == "list-users":
         for u in db.all_("SELECT * FROM users ORDER BY id"):

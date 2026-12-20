@@ -1,15 +1,15 @@
-# Baut bei jedem veröffentlichten Release das fertige Docker-Image (Intel/AMD, linux/amd64)
-# und legt es unter ghcr.io/uh-si/email-einfach-sicher ab (Tags: Versionsnummer und "latest").
+# Fertiges Docker-Image (Intel/AMD, linux/amd64) unter ghcr.io/uh-si/email-einfach-sicher.
+#  - bei jedem veröffentlichten Release: Tags <Version> und latest
+#  - jeden Montag: die aktuelle Version neu bauen, damit Sicherheitsupdates des Systems (Debian, Python)
+#    enthalten sind. Die NAS-Update-Aufgabe (synology/nas-update.sh) übernimmt sie automatisch.
 name: Docker-Image
 
 on:
   release:
     types: [published]
+  schedule:
+    - cron: "17 2 * * 1"
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Versionsnummer (z. B. 1.7.2), leer = Inhalt von VERSION"
-        required: false
 
 permissions:
   contents: read
@@ -19,19 +19,29 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: Version bestimmen
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          V="${{ github.event.release.tag_name || inputs.version }}"
-          [ -n "$V" ] || V="$(cat email-einfach-sicher/VERSION)"
-          V="${V#v}"
-          FILE="$(cat email-einfach-sicher/VERSION)"
-          if [ "$V" != "$FILE" ]; then
-            echo "::error::Tag $V passt nicht zu VERSION ($FILE)"; exit 1
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
           fi
+          V="${TAG#v}"
+          echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Ungültige Version: $TAG"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.v.outputs.tag }}
+
+      - name: Version mit VERSION abgleichen
+        run: |
+          FILE="$(cat email-einfach-sicher/VERSION)"
+          [ "$FILE" = "${{ steps.v.outputs.version }}" ] || { echo "::error::Tag ${{ steps.v.outputs.version }} passt nicht zu VERSION ($FILE)"; exit 1; }
 
       - uses: docker/setup-buildx-action@v3
 
@@ -45,6 +55,8 @@ jobs:
         with:
           context: email-einfach-sicher/app
           platforms: linux/amd64
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' }}
           push: true
           tags: |
             ghcr.io/uh-si/email-einfach-sicher:${{ steps.v.outputs.version }}
@@ -53,7 +65,7 @@ jobs:
             org.opencontainers.image.title=email. einfach. sicher.
             org.opencontainers.image.version=${{ steps.v.outputs.version }}
             org.opencontainers.image.source=https://github.com/uh-si/email-einfach-sicher
-            org.opencontainers.image.licenses=${{ github.event.repository.license.spdx_id }}
+            org.opencontainers.image.licenses=MIT
 
       - name: Image prüfen (startet und antwortet)
         run: |

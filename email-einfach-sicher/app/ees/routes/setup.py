@@ -5,10 +5,11 @@ Schritt 2 (über https://<Domain>):   Administratorkonto anlegen.
 Danach führt eine Checkliste durch Mailanbindung, Branding und Standardwerte.
 """
 import secrets
+import shutil
 
 from fastapi import APIRouter, Depends, Form, Request
 
-from .. import caddy, db, settings
+from .. import caddy, db, restore, settings
 from ..config import cfg
 from ..security import SESSION_COOKIE, client_ip, create_session, csrf_check, hash_password, limiter, set_cookie
 from ..web import redirect, render
@@ -21,6 +22,8 @@ def _code_ok(request: Request, code: str) -> str | None:
     if not limiter.hit(f"setup:{client_ip(request)}", 15, 900):
         return "Zu viele Versuche. Bitte 15 Minuten warten."
     if not cfg().setup_code or not secrets.compare_digest(code.strip().upper().encode(), cfg().setup_code.encode()):
+        if cfg().auto_secrets:
+            return "Der Einrichtungscode ist falsch. Sie finden ihn im Protokoll des Containers (…-app-1)."
         return "Der Einrichtungscode ist falsch. Sie finden ihn in der Ausgabe des Installationsprogramms."
     return None
 
@@ -47,6 +50,8 @@ def setup_start(request: Request, step: str = ""):
     if not setup_needed():
         return redirect("/login")
     v = settings.get_all()
+    if cfg().auto_secrets and (step == "restore" or (not step and not (v["domain"] or v["public_url"]))):
+        return render(request, "setup_choice.html", dropped=restore.list_drop())
     if step == "server" or not (v["domain"] or v["public_url"]):
         return render(request, "setup_server.html", v=v, host=_host(request), scheme=request.url.scheme,
                       ports=_ports())
@@ -152,3 +157,65 @@ def setup_admin(request: Request, setup_code: str = Form(""), name: str = Form("
     resp = redirect("/admin/system", "Willkommen! Arbeiten Sie jetzt die Checkliste zur Einrichtung ab.")
     set_cookie(resp, request, SESSION_COOKIE, create_session(uid, request, mfa_ok=True))
     return resp
+
+
+# ------------------------------------------------------------------ Wiederherstellung (nur fertiges Docker-Image)
+
+def _restore_allowed() -> bool:
+    return cfg().auto_secrets and setup_needed()
+
+
+@router.post("/setup/restore")
+def setup_restore(request: Request, setup_code: str = Form(""), name: str = Form("")):
+    if not _restore_allowed():
+        return redirect("/login")
+    err = _code_ok(request, setup_code)
+    if not err:
+        try:
+            info = restore.stage(cfg().data_dir, restore.drop_file(name))
+        except restore.RestoreError as e:
+            err = str(e)
+    if err:
+        return render(request, "setup_choice.html", error=err, dropped=restore.list_drop())
+    restore.restart_soon(3)
+    return render(request, "setup_restore_done.html", info=info)
+
+
+@router.put("/setup/restore-upload")
+async def setup_restore_upload(request: Request):
+    from fastapi.concurrency import run_in_threadpool
+    from fastapi.responses import JSONResponse
+    if not await run_in_threadpool(_restore_allowed):
+        return JSONResponse({"error": "Die Einrichtung ist bereits abgeschlossen."}, status_code=403)
+    err = _code_ok(request, request.headers.get("x-setup-code", ""))
+    if err:
+        return JSONResponse({"error": err}, status_code=403)
+    d = cfg().data_dir
+    target = restore.upload_path(d)
+    try:
+        size = int(request.headers.get("content-length") or 0)
+        free = shutil.disk_usage(d).free
+        if size and size * 2 + 200 * 1024 * 1024 > free:
+            return JSONResponse({"error": "Nicht genug Speicherplatz auf dem NAS (benötigt etwa das Doppelte der Sicherung)."},
+                                status_code=507)
+        with open(target, "wb") as f:
+            async for chunk in request.stream():
+                f.write(chunk)
+        info = await run_in_threadpool(restore.stage, cfg().data_dir, target)
+    except restore.RestoreError as e:
+        target.unlink(missing_ok=True)
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except OSError:
+        target.unlink(missing_ok=True)
+        return JSONResponse({"error": "Die Datei konnte nicht gespeichert werden. Ist genug Speicherplatz frei?"},
+                            status_code=507)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    restore.restart_soon(3)
+    return JSONResponse({"ok": True, "version": info["version"]})
+
+
+@router.get("/setup/restore-done")
+def setup_restore_done(request: Request, v: str = ""):
+    return render(request, "setup_restore_done.html", info={"version": v[:20] or "?"})

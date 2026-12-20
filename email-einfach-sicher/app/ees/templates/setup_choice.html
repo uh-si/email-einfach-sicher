@@ -1,0 +1,48 @@
+{% extends "center_base.html" %}
+{% block title %}Einrichtung{% endblock %}
+{% block boxclass %}wide{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Willkommen!</h1>
+  <p>Möchten Sie diese Installation neu einrichten oder eine bestehende Installation aus einer Sicherung übernehmen?</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <div class="actions">
+    <a class="btn big" href="/setup?step=server">Neu einrichten</a>
+    <a class="btn big sec" href="#wiederherstellen">Aus Sicherung wiederherstellen</a>
+  </div>
+
+  <h2 id="wiederherstellen" style="margin-top:28px">Aus Sicherung wiederherstellen</h2>
+  <p class="small">Geeignet sind Sicherungen aus dem Installationsprogramm (Reiter „Sicherung“), von <code>backup.sh</code> oder
+    aus diesem Image (System → Sicherung herunterladen) – auch aus älteren Versionen ab 1.6. Benutzer, Sendungen, Dateien,
+    Einstellungen und der Hauptschlüssel werden übernommen. Danach melden Sie sich mit den bisherigen Zugangsdaten an.</p>
+
+  <h3>Variante 1: Datei auf dem NAS ablegen (empfohlen, auch für große Sicherungen)</h3>
+  <p class="small">Kopieren Sie die Datei <code>sicherung-….tar.gz</code> mit der File Station in den Ordner
+    <code>wiederherstellung</code> im Projektordner (z. B. <code>/docker/email-einfach-sicher/wiederherstellung</code>)
+    und laden Sie diese Seite neu. Nach der Wiederherstellung wird die Datei dort gelöscht.</p>
+  {% if dropped %}
+  <form method="post" action="/setup/restore">
+    {% include "_csrf.html" %}
+    <label for="file">Gefundene Sicherung</label>
+    <select id="file" name="name">{% for f in dropped %}<option value="{{ f.name }}">{{ f.name }} ({{ f.size|size }})</option>{% endfor %}</select>
+    <label for="code1">Einrichtungscode</label>
+    <input type="text" id="code1" name="setup_code" required autocomplete="off" class="mono" placeholder="steht im Container-Protokoll">
+    <div class="actions"><button class="btn">Diese Sicherung wiederherstellen</button></div>
+  </form>
+  {% else %}
+  <div class="flash info">Im Ordner <code>wiederherstellung</code> liegt noch keine Sicherung.</div>
+  {% endif %}
+
+  <h3>Variante 2: Datei hochladen</h3>
+  <p class="small">Die Sicherung enthält den Hauptschlüssel. Laden Sie sie nur im eigenen Netz hoch.</p>
+  <div id="restore-upload" data-endpoint="/setup/restore-upload">
+    <label for="rfile">Sicherungsdatei (.tar.gz)</label>
+    <input type="file" id="rfile" accept=".gz,.tgz,application/gzip">
+    <label for="code2">Einrichtungscode</label>
+    <input type="text" id="code2" autocomplete="off" class="mono" placeholder="steht im Container-Protokoll">
+    <div class="actions"><button type="button" class="btn" data-restore-start>Hochladen und wiederherstellen</button></div>
+    <div class="small muted" data-restore-status></div>
+  </div>
+</div>
+<script src="/static/js/setup-restore.js?v={{ version }}"></script>
+{% endblock %}

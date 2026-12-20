@@ -35,6 +35,15 @@ async def _cleanup_loop() -> None:
 async def lifespan(app: FastAPI):
     cfg().ensure_dirs()
     db.init_db()
+    if cfg().auto_secrets:
+        from . import restore as _restore
+        (cfg().data_dir / _restore.BACKUP_TMP).unlink(missing_ok=True)   # abgebrochener Download
+        try:
+            info = _restore.finish_after_start(cfg().data_dir, cfg().caddy_dir)
+            if info is not None:
+                log.warning("Wiederherstellung abgeschlossen. Anmeldung mit den Zugangsdaten aus der Sicherung.")
+        except Exception:
+            log.exception("Nacharbeiten der Wiederherstellung fehlgeschlagen")
     from . import settings as _settings
     _settings.apply_timezone()
     from . import letterheads as _lh

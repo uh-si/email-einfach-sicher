@@ -1,5 +1,6 @@
 """Administration: Benutzer, Einstellungen, Branding, System."""
 import io
+import os
 import re
 import sqlite3
 import tempfile
@@ -614,6 +615,44 @@ def system_cleanup(request: Request):
     require_user(request, admin=True)
     res = services.cleanup()
     return redirect("/admin/system", f"Aufräumen abgeschlossen: {res['expired']} Sendung(en) abgelaufen.")
+
+
+@router.post("/admin/system/backup")
+def system_backup(request: Request, password: str = Form(""), include_files: str = Form("")):
+    """Sicherung zum Herunterladen (nur fertiges Docker-Image; sonst übernimmt das das Installationsprogramm)."""
+    import datetime
+    import shutil
+    from starlette.background import BackgroundTask
+    from .. import restore
+    from ..security import client_ip, limiter, verify_password
+    user = require_user(request, admin=True)
+    if not cfg().auto_secrets:
+        return redirect("/admin/system", "Sicherungen erstellen Sie mit dem Installationsprogramm (Reiter „Sicherung“).", "error")
+    if not limiter.hit(f"backup:{client_ip(request)}", 10, 900) or not verify_password(user["pw_hash"], password):
+        return redirect("/admin/system", "Das Passwort ist falsch.", "error")
+    with_files = form_bool(include_files)
+    data = cfg().data_dir
+    need = 0
+    for root, dirs, files in os.walk(data):
+        rel = Path(root).relative_to(data).parts
+        if rel and rel[0] in ("uploads", "maildebug", restore.OLD, restore.STAGING, restore.DROP_DIR):
+            dirs[:] = []
+            continue
+        if not with_files and rel and rel[0] == "files":
+            dirs[:] = []
+            continue
+        need += sum((Path(root) / f).stat().st_size for f in files if (Path(root) / f).is_file())
+    if need + need // 10 + 200 * 1024 * 1024 > shutil.disk_usage(data).free:
+        return redirect("/admin/system", "Nicht genug Speicherplatz für die Sicherung. Versuchen Sie es ohne Dateien.", "error")
+    out = data / restore.BACKUP_TMP
+    restore.create_backup(data, cfg().caddy_dir, out, include_files=with_files, secret_key=cfg().secret_key,
+                          setup_code=cfg().setup_code, https_port=settings.public_https_port(), version=__version__)
+    db.log_event("backup_download", user_id=user["id"], ip=client_ip(request),
+                 detail="mit Dateien" if with_files else "nur Konfiguration")
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    name = f"sicherung-{stamp}{'' if with_files else '-config'}.tar.gz"
+    return FileResponse(out, media_type="application/gzip", filename=name,
+                        background=BackgroundTask(lambda: out.unlink(missing_ok=True)))
 
 
 @router.post("/admin/system/update-check")

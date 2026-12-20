@@ -27,7 +27,9 @@
     {% include "_csrf.html" %}
     <label for="code">Einrichtungscode</label>
     <input type="text" id="code" name="setup_code" required autocomplete="off" class="mono" placeholder="wird vom Installationsprogramm bzw. im Container-Protokoll angezeigt">
-    <div class="hint">Steht am Ende der Ausgabe von <code>install.sh</code> und in der Datei <code>/opt/email-einfach-sicher/.env</code>.</div>
+    {% if install_image %}<div class="hint">Steht im Protokoll des Containers <code>…-app-1</code> und in der Datei <code>data/.secrets.env</code>.
+      <a href="/setup?step=restore">Stattdessen aus einer Sicherung wiederherstellen</a></div>
+    {% else %}<div class="hint">Steht am Ende der Ausgabe von <code>install.sh</code> und in der Datei <code>/opt/email-einfach-sicher/.env</code>.</div>{% endif %}
 
     <h3>Wie soll HTTPS bereitgestellt werden?</h3>
     {% set tls = form_tls|default(v.tls_mode) %}

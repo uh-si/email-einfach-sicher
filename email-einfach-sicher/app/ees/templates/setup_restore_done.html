@@ -1,0 +1,12 @@
+{% extends "center_base.html" %}
+{% block title %}Wiederherstellung{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Sicherung wird übernommen</h1>
+  <div class="flash ok">Die Sicherung (Version {{ info.version }}) wurde geprüft. Die Anwendung startet jetzt neu und übernimmt sie.</div>
+  <p>Das dauert etwa eine halbe Minute. Danach melden Sie sich mit Ihren bisherigen Zugangsdaten an.</p>
+  <div class="actions"><a class="btn big" href="/login">Zur Anmeldung</a></div>
+  <p class="small muted">Leiten Sie im Router die Ports auf dieses Gerät um (siehe Installationsanleitung, Kapitel 10.4), damit Empfänger-Links
+    wieder funktionieren. Der vorherige Stand liegt im Ordner <code>data/.vor-wiederherstellung</code>.</p>
+</div>
+{% endblock %}

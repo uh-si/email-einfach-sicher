@@ -43,3 +43,129 @@ def test_without_auto_secrets_key_is_required(tmp_path, monkeypatch):
     else:
         raise AssertionError("ohne Schlüssel darf die Anwendung nicht starten")
     assert not (tmp_path / "data" / AUTO_SECRETS_FILE).exists()
+
+
+# ------------------------------------------------------------------ Sicherung / Wiederherstellung im Image
+import io
+import tarfile
+
+import pytest
+
+from ees import restore
+
+
+def _tar(path, entries):
+    with tarfile.open(path, "w:gz") as tf:
+        for name, data, kind in entries:
+            ti = tarfile.TarInfo(name)
+            if kind == "dir":
+                ti.type = tarfile.DIRTYPE
+                tf.addfile(ti)
+            elif kind == "link":
+                ti.type, ti.linkname = tarfile.SYMTYPE, data
+                tf.addfile(ti)
+            else:
+                ti.size = len(data)
+                tf.addfile(ti, io.BytesIO(data))
+
+
+def _db(path):
+    import sqlite3
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT)")
+    con.execute("INSERT INTO users(email) VALUES ('a@example.org')")
+    con.commit()
+    con.close()
+    return path.read_bytes()
+
+
+ENV = b"EES_SECRET_KEY=abcDEF123+/=\nEES_SETUP_CODE=AAAA-BBBB-CCCC\nTZ=Europe/Berlin\nEES_HTTPS_PORT=443\n"
+
+
+def _good(tmp_path, version=b"1.7.1\n", extra=()):
+    db = _db(tmp_path / "x.db")
+    p = tmp_path / "s.tar.gz"
+    _tar(p, [(".env", ENV, "f"), ("VERSION", version, "f"), ("data", None, "dir"),
+             ("data/ees-backup.db", db, "f"), ("data/files/ab", b"verschluesselt", "f"), *extra])
+    return p
+
+
+def test_inspect_accepts_backup_from_older_version(tmp_path):
+    info = restore.inspect(_good(tmp_path))
+    assert info["key"] == "abcDEF123+/=" and info["version"] == "1.7.1" and info["has_files"]
+
+
+@pytest.mark.parametrize("extra,msg", [
+    ((("../boese", b"x", "f"),), "unerwartete"),
+    ((("/etc/passwd", b"x", "f"),), "unerwartete"),
+    ((("data/link", "/etc/shadow", "link"),), "Verknüpfungen"),
+    ((("anderes/datei", b"x", "f"),), "unerwartete"),
+])
+def test_inspect_rejects_dangerous_archives(tmp_path, extra, msg):
+    with pytest.raises(restore.RestoreError, match=msg):
+        restore.inspect(_good(tmp_path, extra=extra))
+
+
+def test_inspect_rejects_newer_version_and_missing_key(tmp_path):
+    with pytest.raises(restore.RestoreError, match="neuer"):
+        restore.inspect(_good(tmp_path, version=b"99.0.0\n"))
+    p = tmp_path / "k.tar.gz"
+    _tar(p, [(".env", b"TZ=Europe/Berlin\n", "f"), ("data/ees-backup.db", b"x", "f")])
+    with pytest.raises(restore.RestoreError, match="Hauptschlüssel"):
+        restore.inspect(p)
+    q = tmp_path / "kaputt.tar.gz"
+    q.write_bytes(b"keine sicherung")
+    with pytest.raises(restore.RestoreError, match="keine gültige"):
+        restore.inspect(q)
+
+
+def test_stage_and_apply_roundtrip(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "ees.db").write_bytes(b"alt")
+    (data / ".secrets.env").write_text("EES_SECRET_KEY=alt\nEES_SETUP_CODE=1111-2222-3333\n")
+    restore.stage(data, _good(tmp_path))
+    assert (data / restore.MARKER).exists() and (data / "ees.db").read_bytes() == b"alt"
+    assert restore.apply_pending(data)
+    assert (data / "ees.db").read_bytes() != b"alt"
+    assert (data / "files" / "ab").read_bytes() == b"verschluesselt"
+    assert "EES_SECRET_KEY=abcDEF123+/=" in (data / ".secrets.env").read_text()
+    assert (data / restore.OLD / "ees.db").read_bytes() == b"alt"
+    assert not (data / restore.MARKER).exists() and not (data / restore.STAGING).exists()
+    assert not restore.apply_pending(data)
+
+
+def test_create_backup_is_restorable(tmp_path):
+    data, caddy = tmp_path / "data", tmp_path / "caddy"
+    (data / "files").mkdir(parents=True)
+    caddy.mkdir()
+    _db(data / "ees.db")
+    (data / "files" / "f1").write_bytes(b"inhalt")
+    (data / ".secrets.env").write_text("EES_SECRET_KEY=geheim\n")
+    (data / "uploads").mkdir()
+    (data / "uploads" / "tmp").write_bytes(b"x")
+    out = tmp_path / "b.tar.gz"
+    restore.create_backup(data, caddy, out, include_files=True, secret_key="KEY123", setup_code="A-B",
+                          https_port=443, version="1.7.2")
+    names = tarfile.open(out).getnames()
+    assert ".env" in names and "data/ees-backup.db" in names and "data/files/f1" in names
+    assert "data/.secrets.env" not in names and "data/uploads/tmp" not in names and "data/ees.db" not in names
+    assert names.count("data/ees-backup.db") == 1
+    assert restore.inspect(out)["key"] == "KEY123"
+    restore.create_backup(data, caddy, out, include_files=False, secret_key="KEY123", setup_code="A-B",
+                          https_port=443, version="1.7.2")
+    assert "data/files/f1" not in tarfile.open(out).getnames()
+
+
+def test_finish_after_restore_keeps_public_port(tmp_path):
+    from ees import settings
+    data, caddy = tmp_path / "d", tmp_path / "c"
+    data.mkdir(); caddy.mkdir()
+    (caddy / "Caddyfile").write_text("alt")
+    (data / restore.DONE).write_text('{"old_https_port": 443, "version": "1.7.1"}')
+    settings.set_many({"tls_mode": "auto", "public_https_port": 0})
+    info = restore.finish_after_start(data, caddy)
+    assert info["version"] == "1.7.1"
+    assert settings.get("public_https_port") == 443
+    assert not (caddy / "Caddyfile").exists() and not (data / restore.DONE).exists()
+    assert restore.finish_after_start(data, caddy) is None
