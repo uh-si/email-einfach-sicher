@@ -10,41 +10,42 @@ DEUTSCH
 
 Version 1.7.2 – 2026-12-20
 ------------------------------------------------------------------------------
-New
-  * Ready-made Docker image for Synology NAS with Intel or AMD CPU (DSM 7.2+,
-    Container Manager, at least 4 GB RAM):
-    ghcr.io/uh-si/email-einfach-sicher:<version>. From now on it is published with
-    every release in addition to the ZIP package. Files: email-einfach-sicher/synology/.
-  * On first start the image creates the master key and setup code itself
-    (data/.secrets.env) and shows the code in the container log. The data and caddy
-    folders are created automatically with the correct permissions.
-  * Initial setup in the image: choose "set up new" or "restore from backup".
-    Backups from backup.sh, manage.sh and the installer (Ubuntu) as well as from the
-    image itself can be restored, also from older versions. This allows moving
-    Ubuntu → NAS and NAS → Ubuntu.
-  * Administration → System → Backup (image only): download a backup including the
-    master key, optionally with files. The password is asked again.
-  * Fully automatic updates on the NAS with synology/nas-update.sh via the DSM Task
-    Scheduler: new GitHub releases are found automatically, a backup is made first,
-    and on problems the previous version (including its data) is restored
-    automatically. The image is additionally rebuilt every week with the current
-    operating system security updates.
-  * Ports (default 8080/8443) and the network interface (e.g. a second LAN port) are
-    configurable at the top of the compose file.
-  * The virus scanner is enabled in the image from the start.
-  * Installation guide: new chapter 10 "Synology NAS with ready-made Docker image".
-    User guide: new section 13.1 "On the Synology NAS".
+Neu
+  * Fertiges Docker-Image für Synology-NAS mit Intel- oder AMD-Prozessor (DSM 7.2
+    oder neuer, beschrieben für DSM 7.4.1; Container Manager; mindestens 4 GB
+    Arbeitsspeicher): ghcr.io/uh-si/email-einfach-sicher:<Version>. Es erscheint ab
+    jetzt bei jedem Release zusätzlich zum ZIP-Paket. Dateien unter
+    email-einfach-sicher/synology/.
+  * Beim ersten Start erzeugt das Image Hauptschlüssel und Einrichtungscode selbst
+    (data/.secrets.env) und zeigt den Code im Container-Protokoll. Die Ordner data
+    und caddy werden automatisch angelegt und mit den richtigen Rechten versehen.
+  * Ersteinrichtung im Image: Auswahl „Neu einrichten“ oder „Aus Sicherung
+    wiederherstellen“. Zurückgespielt werden Sicherungen von backup.sh, manage.sh
+    und dem Installationsprogramm (Ubuntu) sowie aus dem Image selbst, auch aus
+    älteren Versionen. Umzug Ubuntu → NAS und NAS → Ubuntu ist damit möglich.
+  * Administration → System → Sicherung (nur im Image): Sicherung mit Hauptschlüssel
+    herunterladen, wahlweise mit Dateien. Das Passwort wird erneut abgefragt.
+  * Vollautomatische Updates auf dem NAS mit synology/nas-update.sh über den
+    DSM-Aufgabenplaner: neue Versionen auf GitHub werden selbst gefunden, vorher
+    wird eine Sicherung angelegt, bei Problemen geht es automatisch auf die alte
+    Version (samt Datenstand) zurück. Das Image wird zusätzlich jede Woche mit den
+    aktuellen Sicherheitsupdates des Systems neu gebaut.
+  * Ports (Vorgabe 8080/8443) und der Netzwerkanschluss (z. B. eine zweite
+    LAN-Schnittstelle) sind oben in der Compose-Datei frei einstellbar.
+  * Der Virenscanner ist im Image von Anfang an eingeschaltet.
+  * Installationsanleitung: neues Kapitel 10 „Synology NAS mit fertigem
+    Docker-Image“. Bedienungsanleitung: neuer Abschnitt 13.1 „Auf dem Synology NAS“.
 
-Security
-  * The app container starts briefly with limited privileges to prepare its folders
-    and then runs as user 1000 without any special privileges and with a read-only
-    file system.
-  * Backup files are checked strictly before a restore (expected files only, no
-    links, no newer versions, database integrity check).
+Sicherheit
+  * Der App-Container startet nur kurz mit eingeschränkten Rechten, um die Ordner
+    vorzubereiten, und läuft danach ohne jede Sonderberechtigung als Benutzer 1000
+    mit schreibgeschütztem Dateisystem.
+  * Sicherungsdateien werden beim Zurückspielen streng geprüft (nur erwartete
+    Dateien, keine Verknüpfungen, keine neueren Versionen, Datenbank-Prüfung).
 
-Note
-  * Nothing changes for installations made with the installer or install.sh. Update
-    as usual; data and settings are kept.
+Hinweis
+  * Für Installationen mit dem Installationsprogramm oder install.sh ändert sich
+    nichts. Update wie gewohnt, Daten und Einstellungen bleiben erhalten.
 
 
 Version 1.7.1 – 2026-12-17
@@ -102,14 +103,36 @@ ENGLISH
 Version 1.7.2 – 2026-12-20
 ------------------------------------------------------------------------------
 New
-  * Ready-made Docker image for Synology NAS with Intel or AMD CPU (DSM 7.2+,
-    Container Manager): ghcr.io/uh-si/email-einfach-sicher:<version>. From now on it
-    is published with every release in addition to the ZIP package. Compose file:
-    email-einfach-sicher/synology/docker-compose.yml.
+  * Ready-made Docker image for Synology NAS with Intel or AMD CPU (DSM 7.2
+    or later, described for DSM 7.4.1; Container Manager; at least 4 GB RAM):
+    ghcr.io/uh-si/email-einfach-sicher:<version>. From now on it is published with
+    every release in addition to the ZIP package. Files: email-einfach-sicher/synology/.
   * On first start the image creates the master key and setup code itself
-    (data/.secrets.env) and shows the code in the container log. The familiar setup
-    wizard then guides you through the initial configuration.
+    (data/.secrets.env) and shows the code in the container log. The data and caddy
+    folders are created automatically with the correct permissions.
+  * Initial setup in the image: choose "set up new" or "restore from backup".
+    Backups from backup.sh, manage.sh and the installer (Ubuntu) as well as from the
+    image itself can be restored, also from older versions. This allows moving
+    Ubuntu → NAS and NAS → Ubuntu.
+  * Administration → System → Backup (image only): download a backup including the
+    master key, optionally with files. The password is asked again.
+  * Fully automatic updates on the NAS with synology/nas-update.sh via the DSM Task
+    Scheduler: new GitHub releases are found automatically, a backup is made first,
+    and on problems the previous version (including its data) is restored
+    automatically. The image is additionally rebuilt every week with the current
+    operating system security updates.
+  * Ports (default 8080/8443) and the network interface (e.g. a second LAN port) are
+    configurable at the top of the compose file.
+  * The virus scanner is enabled in the image from the start.
   * Installation guide: new chapter 10 "Synology NAS with ready-made Docker image".
+    User guide: new section 13.1 "On the Synology NAS".
+
+Security
+  * The app container starts briefly with limited privileges to prepare its folders
+    and then runs as user 1000 without any special privileges and with a read-only
+    file system.
+  * Backup files are checked strictly before a restore (expected files only, no
+    links, no newer versions, database integrity check).
 
 Note
   * Nothing changes for installations made with the installer or install.sh. Update

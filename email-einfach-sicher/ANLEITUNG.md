@@ -166,7 +166,7 @@ Sie finden ihn auch später im Installationsprogramm (Übersicht) oder in `/opt/
 
 ### 3.3 Synology NAS mit fertigem Docker-Image (ab 1.7.2)
 
-Für Synology-NAS mit **Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, Paket **Container Manager**) gibt es zu
+Für Synology-NAS mit **Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, beschrieben für DSM 7.4.1, Paket **Container Manager**) gibt es zu
 jedem Release ein fertiges Image: `ghcr.io/uh-si/email-einfach-sicher:<Version>`. ARM-Modelle werden nicht unterstützt.
 Das NAS braucht **mindestens 4 GB Arbeitsspeicher**, weil der Virenscanner (ClamAV) allein etwa 1,5–2 GB belegt.
 Geben Sie dem NAS eine **feste IP-Adresse** im Netz.

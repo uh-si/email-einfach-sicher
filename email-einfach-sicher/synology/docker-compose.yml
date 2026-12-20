@@ -1,5 +1,6 @@
-# email. einfach. sicher. – fertiges Docker-Image für Synology (Container Manager, DSM 7.2+, nur Intel/AMD).
-# Vorher in der File Station anlegen: /docker/email-einfach-sicher/data und /docker/email-einfach-sicher/caddy
+# email. einfach. sicher. – fertiges Docker-Image für Synology (Container Manager, nur Intel/AMD).
+# DSM 7.2 oder neuer, beschrieben für DSM 7.4.1 (enthält Docker 24.0.2 und Compose 2.20.1).
+# Vorher in der File Station anlegen: /docker/email-einfach-sicher (die Unterordner legt das Image selbst an).
 # Danach: Container Manager > Projekt > Erstellen > Pfad /docker/email-einfach-sicher > diese Datei einfügen.
 # Den Einrichtungscode zeigt das Protokoll des Containers "email-einfach-sicher-app-1".
 # Voraussetzung: Synology mit Intel/AMD-Prozessor und mindestens 4 GB RAM (der Virenscanner braucht ca. 1,5–2 GB).
