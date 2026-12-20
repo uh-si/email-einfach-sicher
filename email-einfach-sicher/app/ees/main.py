@@ -59,8 +59,11 @@ async def lifespan(app: FastAPI):
         try:
             from .routes.auth import setup_needed as _setup_needed
             if _setup_needed():
-                log.warning("ERSTEINRICHTUNG: Bitte im Browser http://<NAS-IP>:%s öffnen. Einrichtungscode: %s",
-                            os.environ.get("EES_HTTP_PORT", "8080"), cfg().setup_code)
+                # Kurze Einzelzeilen: im Protokoll des Synology Container Managers gut lesbar
+                port = os.environ.get("EES_HTTP_PORT", "8080")
+                for line in ("=" * 30, "ERSTEINRICHTUNG", "Einrichtungscode:", f"  {cfg().setup_code}",
+                             "Im Browser öffnen:", f"  http://<IP-des-NAS>:{port}", "=" * 30):
+                    print(line, flush=True)
         except Exception:
             log.exception("Hinweis zur Ersteinrichtung konnte nicht ausgegeben werden")
     yield

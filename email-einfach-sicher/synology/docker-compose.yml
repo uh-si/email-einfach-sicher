@@ -21,7 +21,7 @@ x-einstellungen:
 
 services:
   app:
-    image: ghcr.io/uh-si/email-einfach-sicher:1.7.3
+    image: ghcr.io/uh-si/email-einfach-sicher:1.7.4
     restart: unless-stopped
     # Startet kurz als root, passt die Besitzrechte der NAS-Ordner an und läuft danach als Benutzer "app" (UID 1000).
     user: "0:0"

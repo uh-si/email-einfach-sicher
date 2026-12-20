@@ -188,7 +188,8 @@ LAN-Schnittstelle dort deren feste IP-Adresse eintragen. DSM belegt 80/443 selbs
 und extern 443 → NAS-HTTPS-Port weiterleiten und im Assistenten als öffentlichen HTTPS-Port 443 eintragen. Alternativ
 den Reverse-Proxy von DSM nutzen und im Assistenten „Eigener Reverse-Proxy“ wählen.
 
-**Automatische Updates:** [`synology/nas-update.sh`](synology/nas-update.sh) in den Projektordner kopieren und in
+**Automatische Updates:** `nas-update.sh` aus der ZIP-Datei (Ordner `email-einfach-sicher/synology`) oder über den
+Rohdaten-Link https://raw.githubusercontent.com/uh-si/email-einfach-sicher/main/email-einfach-sicher/synology/nas-update.sh (Rechtsklick → „Speichern unter“, nicht die normale GitHub-Ansicht) in den Projektordner kopieren und in
 DSM → Systemsteuerung → **Aufgabenplaner** → Erstellen → Geplante Aufgabe → Benutzerdefiniertes Script als Benutzer
 `root` täglich (z. B. 03:30) ausführen: `sh /volume1/docker/email-einfach-sicher/nas-update.sh` (`volume1` durch das
 Volume ersetzen, auf dem Ihr Ordner `docker` liegt, z. B. `volume2`; steht in der File Station unter Eigenschaften). Das Skript findet neue

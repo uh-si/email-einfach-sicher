@@ -8,6 +8,20 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 1.7.4 – 2026-12-20
+------------------------------------------------------------------------------
+Verbesserung (nur Synology NAS / fertiges Docker-Image)
+  * Der Einrichtungscode steht im Protokoll des Container Managers jetzt in einem
+    Kasten aus kurzen Zeilen und lässt sich direkt ablesen.
+  * Anleitungen: nas-update.sh eindeutig aus der ZIP-Datei oder über den
+    Rohdaten-Link von GitHub laden. Wer die normale GitHub-Ansicht speichert, erhält
+    eine Webseite statt des Skripts („syntax error near unexpected token `<'“);
+    das steht jetzt auch in Abschnitt 10.7.
+
+Hinweis
+  * Für Installationen auf Ubuntu ändert sich nichts außer der Versionsnummer.
+
+
 Version 1.7.3 – 2026-12-20
 ------------------------------------------------------------------------------
 Korrektur (nur Synology NAS / fertiges Docker-Image)
@@ -126,6 +140,19 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 1.7.4 – 2026-12-20
+------------------------------------------------------------------------------
+Improvement (Synology NAS / ready-made Docker image only)
+  * The setup code now appears in the Container Manager log as a box of short
+    lines and can be read directly.
+  * Manuals: download nas-update.sh from the ZIP file or via the raw GitHub link.
+    Saving the normal GitHub page gives a web page instead of the script ("syntax
+    error near unexpected token `<'"); section 10.7 now covers this.
+
+Note
+  * Nothing changes for Ubuntu installations except the version number.
+
 
 Version 1.7.3 – 2026-12-20
 ------------------------------------------------------------------------------
