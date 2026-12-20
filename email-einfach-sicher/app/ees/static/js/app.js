@@ -10,6 +10,23 @@
     return (i ? n.toFixed(1).replace(".", ",") : n) + " " + u[i];
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // Verständliche Meldung, wenn statt der erwarteten Antwort z. B. eine Fehlerseite eines Proxys ankommt
+  function httpMessage(status) {
+    if (status === 401 || status === 403) return "Keine Berechtigung (Fehler " + status + "). Bitte Seite neu laden und erneut anmelden.";
+    if (status === 413) return "Die Anfrage ist zu groß für den Server oder einen vorgeschalteten Proxy (Fehler 413). Bitte den Administrator informieren.";
+    if (status === 502 || status === 503 || status === 504) return "Der Server ist gerade nicht erreichbar (Fehler " + status + "). Bitte in einer Minute erneut versuchen.";
+    if (status >= 500) return "Fehler auf dem Server (Fehler " + status + "). Bitte erneut versuchen.";
+    if (status === 0) return "Keine Verbindung zum Server. Bitte die Seite neu laden.";
+    return "Unerwartete Antwort vom Server (Fehler " + status + "). Bitte Seite neu laden und erneut versuchen.";
+  }
+  // Liest eine JSON-Antwort; kommt etwas anderes (HTML-Fehlerseite, leere Antwort), gibt es eine deutsche Meldung
+  async function readJson(r) {
+    const text = await r.text().catch(() => "");
+    try { const j = JSON.parse(text); if (j && typeof j === "object") return j; } catch (e) { /* kein JSON */ }
+    return { error: r.ok ? "Unerwartete Antwort vom Server (Status " + r.status + "). Möglicherweise stört ein vorgeschalteter Proxy. Bitte den Administrator informieren."
+      : httpMessage(r.status), _notJson: true };
+  }
   const T = (el, key, fallback) => (el && el.dataset[key]) || fallback;
 
   /* ---------------- Fortsetzbarer Upload ---------------- */
@@ -39,10 +56,24 @@
       if (w) w.hidden = !busy;
     }
 
-    function api(method, url, body, headers) {
-      return fetch(url, { method, body, credentials: "same-origin",
-        headers: Object.assign({ "X-CSRF-Token": csrf() }, headers || {}) });
+    // Anfrage mit Zeitlimit: Eine hängende Verbindung soll nicht endlos „wartet …“ zeigen
+    function api(method, url, body, headers, timeoutMs) {
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 60000) : null;
+      return fetch(url, { method, body, credentials: "same-origin", signal: ctl ? ctl.signal : undefined,
+        headers: Object.assign({ "X-CSRF-Token": csrf() }, headers || {}) })
+        .finally(() => { if (timer) clearTimeout(timer); });
     }
+
+    // Teil der Datei lesen; Dateien aus Netzwerkfreigaben oder der Cloud liefert das Gerät manchmal nicht
+    function readChunk(blob, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+        blob.arrayBuffer().then((b) => { clearTimeout(timer); resolve(b); }, (e) => { clearTimeout(timer); reject(e); });
+      });
+    }
+    const UNREADABLE = "Die Datei lässt sich nicht lesen. Liegt sie auf einer Netzwerkfreigabe oder in der Cloud, " +
+      "bitte zuerst auf dem Gerät speichern (z. B. in der Dateien-App unter „Auf meinem iPhone“) und dann erneut auswählen.";
 
     function addFiles(files) {
       for (const f of files) {
@@ -85,16 +116,17 @@
       it.key = "cm-up:" + endpoint + ":" + f.name + ":" + f.size + ":" + f.lastModified;
       const bar = it.li.querySelector(".bar span");
       let offset = 0;
+      setStatus(it, "wird vorbereitet …");
       try {
         const saved = localStorage.getItem(it.key);
         if (saved) {
           const r = await api("GET", endpoint + "/" + saved);
-          if (r.ok) { const j = await r.json(); it.id = saved; offset = j.received; }
+          if (r.ok) { const j = await readJson(r); if (!j._notJson && j.received != null) { it.id = saved; offset = j.received; } else localStorage.removeItem(it.key); }
         }
         if (!it.id) {
           const r = await api("POST", endpoint, JSON.stringify({ name: f.name, size: f.size }), { "Content-Type": "application/json" });
-          const j = await r.json();
-          if (!r.ok) throw new Error(j.error || "Fehler " + r.status);
+          const j = await readJson(r);
+          if (!r.ok || j._notJson || !j.id) throw new Error(j.error || httpMessage(r.status));
           it.id = j.id; localStorage.setItem(it.key, it.id);
         }
         let tries = 0, busy = 0; const t0 = Date.now(); const off0 = offset;
@@ -102,20 +134,25 @@
           if (it.cancelled) return;
           if (f.size === 0) { it.sentEmpty = true; break; }
           const end = Math.min(offset + CHUNK, f.size);
+          let data;
+          try { data = await readChunk(f.slice(offset, end), 120000); } catch (e) { throw new Error(UNREADABLE); }
+          if (it.cancelled) return;
+          if (offset === off0) setStatus(it, "wird hochgeladen …");
           if (end === f.size) setStatus(it, "wird abgeschlossen …");
           let r;
           try {
-            r = await api("PUT", endpoint + "/" + it.id + "?offset=" + offset, f.slice(offset, end), { "Content-Type": "application/octet-stream" });
+            r = await api("PUT", endpoint + "/" + it.id + "?offset=" + offset, data, { "Content-Type": "application/octet-stream" }, 600000);
           } catch (e) {
             if (++tries > 30) throw new Error("Verbindung unterbrochen");
             setStatus(it, "Verbindung unterbrochen – neuer Versuch …", "err"); await sleep(Math.min(30000, 1000 * tries)); continue;
           }
-          const j = await r.json().catch(() => ({}));
+          const j = await readJson(r);
+          if (r.ok && j._notJson) throw new Error(j.error);
           if (r.status === 409 && j.received != null) { offset = j.received; continue; }
           if (r.status === 409 && j.busy && ++busy <= 900) {  // vorheriger Teil wird noch geschrieben/geprüft
             setStatus(it, "wird geprüft …"); await sleep(2000); continue;
           }
-          if (!r.ok) { if (r.status >= 500 && ++tries <= 30) { await sleep(2000 * tries); continue; } throw new Error(j.error || "Fehler " + r.status); }
+          if (!r.ok) { if (r.status >= 500 && ++tries <= 30) { await sleep(2000 * tries); continue; } throw new Error(j.error || httpMessage(r.status)); }
           tries = 0; offset = j.received;
           const pct = f.size ? Math.round(offset * 100 / f.size) : 100;
           bar.style.width = pct + "%";
@@ -128,7 +165,10 @@
         it.done = true; localStorage.removeItem(it.key);
         if (!it.li.querySelector(".st.ok")) setStatus(it, "✓ hochgeladen", "ok");
       } catch (e) {
-        it.failed = true; setStatus(it, "✕ " + e.message, "err");
+        // Browser-Meldungen wie „Load failed“ oder „The string did not match the expected pattern“ übersetzen
+        const msg = e && e.message && !/^(Load failed|Failed to fetch|NetworkError|The string did not match|Unexpected token|JSON|The operation was aborted|Fetch is aborted|signal is aborted|AbortError)/i.test(e.message)
+          ? e.message : "Keine Verbindung zum Server oder unerwartete Antwort. Bitte die Seite neu laden und erneut versuchen (z. B. nach einem Wechsel zwischen WLAN und Mobilfunk).";
+        it.failed = true; setStatus(it, "✕ " + msg, "err");
         if (it.key) localStorage.removeItem(it.key);
       }
       sync();
@@ -261,8 +301,8 @@
     sel.disabled = true; sel.options[0].textContent = "⏳ PDF wird erstellt …";
     try {
       const r = await fetch("/api/documents/" + encodeURIComponent(id) + "/attach", { method: "POST", credentials: "same-origin", headers: { "X-CSRF-Token": csrf() } });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "Fehler " + r.status);
+      const j = await readJson(r);
+      if (!r.ok || j._notJson) throw new Error(j.error || httpMessage(r.status));
       up.dispatchEvent(new CustomEvent("ees:add-done", { detail: j }));
     } catch (e) { alert("„" + label + "“ konnte nicht angehängt werden: " + e.message); }
     sel.disabled = false; sel.options[0].textContent = "📄 Dokument als PDF anhängen …"; sel.value = "";

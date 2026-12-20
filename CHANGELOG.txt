@@ -8,6 +8,25 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 2.0.1 – 2026-12-20
+------------------------------------------------------------------------------
+Fehlerbehebung
+  * iPhone (Safari): Uploads blieben nach dem ersten Teil (8 MB) bei „wartet …“
+    stehen. Die Seite liest jetzt jeden Teil der Datei selbst ein, bevor sie ihn
+    sendet; damit laufen Uploads auch in Safari auf dem iPhone durch.
+Verbesserung
+  * Upload-Anzeige: „wird vorbereitet …“ und „wird hochgeladen …“ erscheinen
+    sofort. Hängt eine Verbindung, bricht der Upload nach einer Minute mit einer
+    Meldung ab, statt endlos zu warten. Lässt sich eine Datei nicht lesen (z. B.
+    aus einer Netzwerkfreigabe), erscheint ein Hinweis, sie zuerst auf dem Gerät
+    zu speichern.
+  * Datei-Upload: Kommt vom Server keine gültige Antwort (z. B. nach einem
+    Wechsel zwischen Mobilfunk und WLAN, bei einer Fehlerseite eines
+    vorgeschalteten Proxys oder einem Verbindungsabbruch), erscheint jetzt eine
+    verständliche deutsche Meldung mit Fehlercode statt einer Browsermeldung wie
+    „The string did not match the expected pattern“ (Safari).
+
+
 Version 2.0.0 – 2026-12-20
 ------------------------------------------------------------------------------
 Neue Hauptversion: zwei Versionen in einem Release
@@ -172,6 +191,24 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 2.0.1 – 2026-12-20
+------------------------------------------------------------------------------
+Bug fix
+  * iPhone (Safari): uploads stopped at "wartet …" after the first part (8 MB).
+    The page now reads each part of the file itself before sending it, so
+    uploads also complete in Safari on the iPhone.
+Improvement
+  * Upload status: "wird vorbereitet …" and "wird hochgeladen …" appear right
+    away. A hanging connection ends after one minute with a message instead of
+    waiting forever. If a file cannot be read (e.g. from a network share), a
+    hint asks to save it on the device first.
+  * File upload: if the server sends no valid answer (e.g. after switching
+    between mobile data and Wi-Fi, an error page from an upstream proxy or a
+    dropped connection), a clear German message with the error code is now
+    shown instead of a browser message such as "The string did not match the
+    expected pattern" (Safari).
+
 
 Version 2.0.0 – 2026-12-20
 ------------------------------------------------------------------------------
