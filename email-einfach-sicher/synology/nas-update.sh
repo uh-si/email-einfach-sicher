@@ -31,8 +31,12 @@ LOG="$DIR/update.log"
 
 cd "$DIR" 2>/dev/null || { echo "Ordner $DIR nicht gefunden"; exit 1; }
 if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 1048576 ]; then tail -n 500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"; fi
+# Ausführliche Ausgabe (auch von docker) nach update.log; die Meldungen von log() zusätzlich auf die
+# ursprüngliche Ausgabe, damit sie in der E-Mail bzw. im Ergebnis des DSM-Aufgabenplaners erscheinen.
+exec 3>&1
 exec >>"$LOG" 2>&1
-log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
+log() { _m="$(date '+%Y-%m-%d %H:%M:%S') $*"; echo "$_m"; echo "$_m" >&3; }
+log "nas-update.sh gestartet (Ordner $DIR)"
 
 # Nur ein Lauf gleichzeitig (Sperre wird nach 3 Stunden als veraltet betrachtet)
 LOCK="$DIR/.update.lock"
