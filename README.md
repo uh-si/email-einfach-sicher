@@ -15,7 +15,7 @@
 
 **Download:** [`email-einfach-sicher-<Version>.zip` unter Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – enthält die Installationsprogramme für Windows, macOS (Apple-Chip und Intel) und Linux, die Software und beide Anleitungen. Die Installationsprogramme liegen nicht im Repository, sie lassen sich aus `email-einfach-sicher/installer/` neu bauen.
 
-Version 1.7.2 · © U. Hartung
+Version 1.7.3 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Gefällt Ihnen die Software? Über einen Kaffee freue ich mich.</sub></p>
 
@@ -62,7 +62,7 @@ Alternativ auf dem Server (Kommandozeile):
 
 ```bash
 sudo apt install -y unzip
-unzip email-einfach-sicher-1.7.2.zip
+unzip email-einfach-sicher-1.7.3.zip
 sudo bash email-einfach-sicher/install.sh
 ```
 
@@ -72,10 +72,10 @@ Danach geht es im Browser unter `http://<IP-des-Servers>/setup` weiter.
 
 Ab Version 1.7.2 gibt es zu jedem Release auch ein fertiges Docker-Image für **Synology-NAS mit Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, beschrieben für DSM 7.4.1, Container Manager, **mindestens 4 GB Arbeitsspeicher** wegen des Virenscanners): `ghcr.io/uh-si/email-einfach-sicher:<Version>`.
 
-1. In der File Station den Ordner `docker/email-einfach-sicher` anlegen.
+1. In der File Station den Ordner `docker/email-einfach-sicher` und darin die Unterordner `data` und `caddy` anlegen (der Container Manager legt sie nicht selbst an).
 2. Container Manager → **Projekt → Erstellen**, Pfad `/docker/email-einfach-sicher`, Inhalt von [`email-einfach-sicher/synology/docker-compose.yml`](email-einfach-sicher/synology/docker-compose.yml) einfügen. Ports (Vorgabe 8080/8443) und Netzwerkanschluss lassen sich oben in der Datei unter `x-einstellungen` frei einstellen.
-3. Den Einrichtungscode im **Protokoll** des Containers `email-einfach-sicher-app-1` ablesen und `http://<IP-des-NAS>:8080` öffnen. Der Einrichtungsassistent fragt, ob Sie **neu einrichten** oder **aus einer Sicherung wiederherstellen** möchten (auch aus einer Ubuntu-Installation oder einer älteren Version).
-4. Für **vollautomatische Updates** [`nas-update.sh`](email-einfach-sicher/synology/nas-update.sh) in den Projektordner kopieren und im DSM-Aufgabenplaner täglich als `root` ausführen lassen. Das Skript findet neue Versionen auf GitHub selbst, holt die wöchentlich neu gebauten Images mit Systemupdates, legt vorher eine Sicherung an und kehrt bei Problemen automatisch zur alten Version zurück.
+3. Den Einrichtungscode ablesen: Container Manager → **Container** → `email-einfach-sicher-app-1` doppelklicken (oder markieren → **Details**) → Reiter **Protokoll**. Dann `http://<IP-des-NAS>:8080` öffnen. Der Einrichtungsassistent fragt, ob Sie **neu einrichten** oder **aus einer Sicherung wiederherstellen** möchten (auch aus einer Ubuntu-Installation oder einer älteren Version).
+4. Für **vollautomatische Updates** [`nas-update.sh`](email-einfach-sicher/synology/nas-update.sh) in den Projektordner kopieren und im DSM-Aufgabenplaner täglich als `root` ausführen lassen: `sh /volume1/docker/email-einfach-sicher/nas-update.sh` (`volume1` durch das Volume Ihres Ordners `docker` ersetzen). Das Skript findet neue Versionen auf GitHub selbst, holt die wöchentlich neu gebauten Images mit Systemupdates, legt vorher eine Sicherung an und kehrt bei Problemen automatisch zur alten Version zurück.
 
 Sicherungen lädt der Administrator unter **System → Sicherung** herunter; sie lassen sich auch auf einem Ubuntu-Server mit `manage.sh` zurückspielen. Details: Installationsanleitung, Kapitel 10.
 
@@ -192,7 +192,7 @@ Daten liegen unter `/opt/email-einfach-sicher/data` (Datenbank und verschlüssel
 
 **Download:** [`email-einfach-sicher-<version>.zip` from Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – contains the installers for Windows, macOS (Apple silicon and Intel) and Linux, the software and both manuals. The installers are not stored in the repository; they can be rebuilt from `email-einfach-sicher/installer/`.
 
-Version 1.7.2 · © U. Hartung
+Version 1.7.3 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Like the software? A coffee is always appreciated.</sub></p>
 
@@ -227,7 +227,7 @@ It is installed with a **graphical installer** from Windows, macOS or Linux – 
 
 Command line alternative on the server: `sudo bash email-einfach-sicher/install.sh`, then continue at `http://<server-IP>/setup`.
 
-**Synology NAS (Intel/AMD, DSM 7.2 or later, described for DSM 7.4.1, at least 4 GB RAM):** from 1.7.2 on, every release also ships a ready-made Docker image `ghcr.io/uh-si/email-einfach-sicher:<version>`. Create the folder `docker/email-einfach-sicher`, create a project in Container Manager with [`email-einfach-sicher/synology/docker-compose.yml`](email-einfach-sicher/synology/docker-compose.yml) (ports and network interface are configurable at the top of the file), read the setup code from the log of `email-einfach-sicher-app-1` and open `http://<NAS-IP>:8080`. The wizard offers a fresh setup or a restore from a backup (also from an Ubuntu installation or an older version). For fully automatic updates, run [`nas-update.sh`](email-einfach-sicher/synology/nas-update.sh) daily as `root` in the DSM Task Scheduler: it finds new GitHub releases, pulls the weekly rebuilt image with system updates, backs up first and rolls back automatically on failure. Details: installation guide, chapter 10.
+**Synology NAS (Intel/AMD, DSM 7.2 or later, described for DSM 7.4.1, at least 4 GB RAM):** from 1.7.2 on, every release also ships a ready-made Docker image `ghcr.io/uh-si/email-einfach-sicher:<version>`. Create the folder `docker/email-einfach-sicher` with the subfolders `data` and `caddy` (Container Manager does not create them), create a project in Container Manager with [`email-einfach-sicher/synology/docker-compose.yml`](email-einfach-sicher/synology/docker-compose.yml) (ports and network interface are configurable at the top of the file), read the setup code in Container Manager → Container → double-click `email-einfach-sicher-app-1` → tab Log (Protokoll) and open `http://<NAS-IP>:8080`. The wizard offers a fresh setup or a restore from a backup (also from an Ubuntu installation or an older version). For fully automatic updates, run [`nas-update.sh`](email-einfach-sicher/synology/nas-update.sh) daily as `root` in the DSM Task Scheduler: it finds new GitHub releases, pulls the weekly rebuilt image with system updates, backs up first and rolls back automatically on failure. Details: installation guide, chapter 10.
 
 ### Requirements
 

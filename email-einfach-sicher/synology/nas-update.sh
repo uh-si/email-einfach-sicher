@@ -4,13 +4,27 @@
 #
 #  Einrichtung (einmalig): DSM → Systemsteuerung → Aufgabenplaner → Erstellen →
 #  Geplante Aufgabe → Benutzerdefiniertes Script. Benutzer: root, Zeitplan: täglich z. B. 03:30.
-#  Unter „Aufgabeneinstellungen“ diesen gesamten Text einfügen (oder: bash /volume1/docker/email-einfach-sicher/nas-update.sh).
+#  Unter „Aufgabeneinstellungen“: sh /volume1/docker/email-einfach-sicher/nas-update.sh
+#  (volume1 durch das Volume ersetzen, auf dem Ihr Ordner docker liegt, z. B. volume2).
 #
 #  Ablauf: neueste Version auf GitHub suchen → bei Bedarf Versionsnummer in der Compose-Datei anpassen →
 #  neue Images laden (auch wöchentliche Sicherheitsupdates) → nur wenn sich etwas geändert hat: Sicherung,
 #  Neustart, Prüfung. Startet die neue Version nicht, wird die alte wieder gestartet.
 # =====================================================================
-DIR="${EES_DIR:-/volume1/docker/email-einfach-sicher}"
+# Projektordner: der Ordner dieses Skripts, sonst /volumeN/docker/email-einfach-sicher (erstes gefundenes Volume)
+DIR="${EES_DIR:-}"
+if [ -z "$DIR" ]; then
+  HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+  for f in compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do
+    [ -n "$HERE" ] && [ -f "$HERE/$f" ] && { DIR=$HERE; break; }
+  done
+fi
+if [ -z "$DIR" ]; then
+  for v in /volume*/docker/email-einfach-sicher; do [ -d "$v" ] && { DIR=$v; break; }; done
+fi
+[ -n "$DIR" ] || { echo "Projektordner docker/email-einfach-sicher nicht gefunden"; exit 1; }
+# Der DSM-Aufgabenplaner kennt nicht immer alle Pfade (docker liegt unter /usr/local/bin)
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/syno/sbin:/usr/syno/bin:$PATH"
 API="${EES_RELEASE_API:-https://api.github.com/repos/uh-si/email-einfach-sicher/releases/latest}"
 KEEP="${EES_KEEP_BACKUPS:-7}"
 LOG="$DIR/update.log"

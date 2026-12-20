@@ -171,11 +171,12 @@ jedem Release ein fertiges Image: `ghcr.io/uh-si/email-einfach-sicher:<Version>`
 Das NAS braucht **mindestens 4 GB Arbeitsspeicher**, weil der Virenscanner (ClamAV) allein etwa 1,5–2 GB belegt.
 Geben Sie dem NAS eine **feste IP-Adresse** im Netz.
 
-1. File Station: im freigegebenen Ordner `docker` den Ordner `email-einfach-sicher` anlegen. Die Unterordner `data`
-   und `caddy` legt das Image selbst an.
+1. File Station: im freigegebenen Ordner `docker` den Ordner `email-einfach-sicher` und darin die Unterordner `data`
+   und `caddy` anlegen. Der Container Manager legt sie nicht selbst an („Bind mount failed … does not exist“).
 2. Container Manager → **Projekt** → **Erstellen**: Name `email-einfach-sicher`, Pfad `/docker/email-einfach-sicher`,
    „docker-compose.yml erstellen“ und den Inhalt von [`synology/docker-compose.yml`](synology/docker-compose.yml) einfügen.
-3. Container `email-einfach-sicher-app-1` → **Protokoll**: Dort steht der **Einrichtungscode**
+3. Container Manager → **Container** → `email-einfach-sicher-app-1` doppelklicken (oder markieren → **Details**) →
+   Reiter **Protokoll**: Dort steht der **Einrichtungscode**
    (`ERSTEINRICHTUNG: … Einrichtungscode: XXXX-XXXX-XXXX`).
 4. Im Browser `http://<IP-des-NAS>:8080` öffnen. Der Assistent fragt zuerst: **Neu einrichten** (weiter mit
    Abschnitt 4) oder **Aus Sicherung wiederherstellen**. Wiederherstellen lassen sich Sicherungen von `backup.sh`,
@@ -189,7 +190,8 @@ den Reverse-Proxy von DSM nutzen und im Assistenten „Eigener Reverse-Proxy“ 
 
 **Automatische Updates:** [`synology/nas-update.sh`](synology/nas-update.sh) in den Projektordner kopieren und in
 DSM → Systemsteuerung → **Aufgabenplaner** → Erstellen → Geplante Aufgabe → Benutzerdefiniertes Script als Benutzer
-`root` täglich (z. B. 03:30) ausführen: `sh /volume1/docker/email-einfach-sicher/nas-update.sh`. Das Skript findet neue
+`root` täglich (z. B. 03:30) ausführen: `sh /volume1/docker/email-einfach-sicher/nas-update.sh` (`volume1` durch das
+Volume ersetzen, auf dem Ihr Ordner `docker` liegt, z. B. `volume2`; steht in der File Station unter Eigenschaften). Das Skript findet neue
 Versionen auf GitHub, holt das wöchentlich mit Systemupdates neu gebaute Image, legt vorher eine Sicherung in
 `data/sicherungen` an und stellt bei einem Fehler automatisch die alte Version samt Datenstand wieder her. Protokoll:
 `update.log` im Projektordner. Ohne Skript: Projekt stoppen, Versionsnummer in der Zeile `image:` ändern, Projekt neu
@@ -198,6 +200,12 @@ erstellen.
 **Sicherung und Umzug:** Administration → **System** → **Sicherung** lädt eine Sicherung mit Hauptschlüssel herunter.
 Sie lässt sich auf einem anderen NAS im Assistenten oder auf einem Ubuntu-Server mit `sudo bash manage.sh restore <Datei>`
 zurückspielen. Umgekehrt nimmt der Assistent auf dem NAS Sicherungen eines Ubuntu-Servers an.
+
+**Noch einmal von vorn:** Projekt im Container Manager stoppen und löschen, in der File Station `data` und `caddy`
+löschen und leer neu anlegen. Sonst übernimmt das Image den alten Hauptschlüssel, Einrichtungscode und die alte Datenbank.
+
+**Wenn etwas nicht klappt:** siehe Installationsanleitung, Abschnitt 10.7 (u. a. „Bind mount failed“, „Keine Protokolle
+verfügbar“, Caddy startet ständig neu).
 
 > **Wichtig:** Hauptschlüssel und Einrichtungscode stehen in `data/.secrets.env`. Sichern Sie den ganzen Ordner
 > `/docker/email-einfach-sicher` zusätzlich regelmäßig, z. B. mit Hyper Backup.

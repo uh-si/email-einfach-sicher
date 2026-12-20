@@ -315,14 +315,46 @@ def create_backup(data_dir: Path, caddy_dir: Path, out: Path, *, include_files: 
         ti.uname = ti.gname = ""
         return ti
 
+    def add_tree(tf, root: Path, arc: str):
+        # Einzeln hinzufügen: Dateien, die währenddessen verschwinden (z. B. temporäre Dateien einer
+        # parallel laufenden Sicherung), werden übersprungen statt die Sicherung abzubrechen.
+        for dirpath, dirs, files in os.walk(root):
+            rel = os.path.relpath(dirpath, root)
+            base = arc if rel == "." else f"{arc}/{rel}"
+            ti = None
+            try:
+                ti = keep(tf.gettarinfo(dirpath, arcname=base))
+            except FileNotFoundError:
+                pass
+            if ti is None:
+                dirs[:] = []
+                continue
+            tf.addfile(ti)
+            dirs.sort()
+            for f in sorted(files):
+                path = os.path.join(dirpath, f)
+                if _SKIP_DATA.match(_norm(f"{base}/{f}")):
+                    continue
+                try:
+                    ti = keep(tf.gettarinfo(path, arcname=f"{base}/{f}"))
+                    if ti is None:
+                        continue
+                    if ti.isreg():
+                        with open(path, "rb") as fh:
+                            tf.addfile(ti, fh)
+                    else:
+                        tf.addfile(ti)
+                except FileNotFoundError:
+                    continue
+
     old_umask = os.umask(0o077)
     try:
         with tarfile.open(out, "w:gz") as tf:
             add_bytes(tf, ".env", env.encode())
             add_bytes(tf, "VERSION", (version + "\n").encode(), 0o644)
             if caddy_dir.is_dir():
-                tf.add(caddy_dir, arcname="caddy", filter=keep)
-            tf.add(data_dir, arcname="data", filter=keep)
+                add_tree(tf, caddy_dir, "caddy")
+            add_tree(tf, data_dir, "data")
             tf.add(tmpdb, arcname="data/ees-backup.db", filter=lambda ti: (setattr(ti, "uid", 0), setattr(ti, "gid", 0), ti)[2])
     finally:
         os.umask(old_umask)

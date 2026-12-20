@@ -8,6 +8,33 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 1.7.3 – 2026-12-20
+------------------------------------------------------------------------------
+Korrektur (nur Synology NAS / fertiges Docker-Image)
+  * Auf dem NAS startete der Caddy-Container nicht („permission denied“ beim Lesen
+    des Caddyfile), wenn die Ordner in der File Station angelegt wurden. Das Image
+    setzt die Rechte jetzt passend; zusätzlich darf Caddy seine Konfiguration auch
+    bei Synology-Rechten (ACL) lesen.
+  * Anleitungen: Die Unterordner data und caddy müssen vorher in der File Station
+    angelegt werden, sonst meldet der Container Manager „Bind mount failed … does
+    not exist“. Der Weg zum Einrichtungscode ist genauer beschrieben (Container →
+    Doppelklick → Reiter Protokoll).
+  * Container Manager zeigte im Reiter Protokoll „Keine Protokolle verfügbar“ (und
+    damit keinen Einrichtungscode), weil die Compose-Datei ein eigenes Log-Format
+    vorgab. Die Vorgabe ist entfernt; das NAS verwaltet die Protokolle selbst.
+  * nas-update.sh findet den Projektordner jetzt auch auf volume2, volume3 usw. und
+    findet docker auch, wenn der Aufgabenplaner einen kurzen Suchpfad setzt.
+  * Sicherung: Dateien, die während der Sicherung verschwinden (z. B. bei zwei
+    gleichzeitigen Sicherungen), brechen sie nicht mehr ab.
+  * Installationsanleitung: neuer Abschnitt 10.7 „Wenn etwas nicht klappt“ und
+    Hinweis, wie man ganz von vorn beginnt.
+  * Beim Start prüft das Image, ob es in data und caddy schreiben kann, und meldet
+    sonst einen verständlichen Fehler im Protokoll.
+
+Hinweis
+  * Für Installationen auf Ubuntu ändert sich nichts außer der Versionsnummer.
+
+
 Version 1.7.2 – 2026-12-20
 ------------------------------------------------------------------------------
 Neu
@@ -99,6 +126,33 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 1.7.3 – 2026-12-20
+------------------------------------------------------------------------------
+Fix (Synology NAS / ready-made Docker image only)
+  * On the NAS the Caddy container did not start ("permission denied" reading the
+    Caddyfile) when the folders had been created in File Station. The image now
+    sets suitable permissions; in addition Caddy may read its configuration even
+    with Synology permissions (ACL).
+  * Manuals: the subfolders data and caddy must be created in File Station first,
+    otherwise Container Manager reports "Bind mount failed … does not exist". The
+    way to the setup code is described more precisely (Container → double-click →
+    tab Log).
+  * Container Manager showed "No logs available" in the Log tab (and therefore no
+    setup code) because the compose file forced its own log format. This setting
+    is removed; the NAS manages the logs itself.
+  * nas-update.sh now also finds the project folder on volume2, volume3 etc. and
+    finds docker even when the Task Scheduler sets a short search path.
+  * Backup: files that disappear during a backup (e.g. two simultaneous backups) no
+    longer abort it.
+  * Installation guide: new section 10.7 "If something goes wrong" and a note on
+    how to start completely from scratch.
+  * On start the image checks that it can write to data and caddy and otherwise
+    logs an understandable error.
+
+Note
+  * Nothing changes for Ubuntu installations except the version number.
+
 
 Version 1.7.2 – 2026-12-20
 ------------------------------------------------------------------------------
