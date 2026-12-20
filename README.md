@@ -15,7 +15,7 @@
 
 **Download:** [`email-einfach-sicher-<Version>.zip` unter Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – enthält die Installationsprogramme für Windows, macOS (Apple-Chip und Intel) und Linux, die Software und beide Anleitungen. Die Installationsprogramme liegen nicht im Repository, sie lassen sich aus `email-einfach-sicher/installer/` neu bauen.
 
-Version 1.7.4 · © U. Hartung
+Version 1.7.5 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Gefällt Ihnen die Software? Über einen Kaffee freue ich mich.</sub></p>
 
@@ -62,7 +62,7 @@ Alternativ auf dem Server (Kommandozeile):
 
 ```bash
 sudo apt install -y unzip
-unzip email-einfach-sicher-1.7.4.zip
+unzip email-einfach-sicher-1.7.5.zip
 sudo bash email-einfach-sicher/install.sh
 ```
 
@@ -192,7 +192,7 @@ Daten liegen unter `/opt/email-einfach-sicher/data` (Datenbank und verschlüssel
 
 **Download:** [`email-einfach-sicher-<version>.zip` from Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – contains the installers for Windows, macOS (Apple silicon and Intel) and Linux, the software and both manuals. The installers are not stored in the repository; they can be rebuilt from `email-einfach-sicher/installer/`.
 
-Version 1.7.4 · © U. Hartung
+Version 1.7.5 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Like the software? A coffee is always appreciated.</sub></p>
 

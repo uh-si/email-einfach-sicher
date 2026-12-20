@@ -12,8 +12,7 @@
       {%- endmacro %}
       {{ nl("/", "Übersicht", "🏠") }}
       <div class="sep">Versenden</div>
-      <a href="/compose?mode=transfer" class="{{ 'active' if path == '/compose' and request.query_params.get('mode') != 'secure' }}"><span class="ic">📦</span> Dateien senden</a>
-      <a href="/compose?mode=secure" class="{{ 'active' if path == '/compose' and request.query_params.get('mode') == 'secure' }}"><span class="ic">🔒</span> Vertrauliche Nachricht</a>
+      <a href="/compose" class="{{ 'active' if path == '/compose' }}"><span class="ic">✉️</span> Neue Nachricht</a>
       {{ nl("/documents", "Dokumente", "📄") }}
       {{ nl("/scan", "Scannen", "📷") }}
       {{ nl("/sent", "Gesendet", "📤") }}

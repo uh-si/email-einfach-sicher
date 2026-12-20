@@ -289,12 +289,12 @@ werden übersprungen. Die Software liest nur – sie ändert nichts im Verzeichn
 ## 6. Bedienung
 
 ### Dateien senden
-**Dateien senden** → Empfänger, Betreff und Nachricht eingeben → Dateien hineinziehen → Optionen
+**Neue Nachricht** → oben **Dateien senden** wählen → Empfänger, Betreff und Nachricht eingeben → Dateien hineinziehen → Optionen
 (Verfügbarkeit in Tagen, Download-Limit, optional Download-Passwort, Sprache) → **Senden**.
 Jeder Empfänger erhält eine Mail mit seinem **persönlichen** Link.
 
 ### Vertrauliche Nachricht
-**Vertrauliche Nachricht** → Text und optional Dateien → Passwort eingeben oder **Generieren** →
+**Neue Nachricht** → oben **Vertrauliche Nachricht** wählen → Text und optional Dateien → Passwort eingeben oder **Generieren** →
 **Senden**. Teilen Sie das Passwort dem Empfänger **auf einem anderen Weg** mit (Telefon, SMS,
 Messenger). Die Mail an den Empfänger enthält nur einen Hinweis und den Link, aber keinen Inhalt.
 

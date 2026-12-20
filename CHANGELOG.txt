@@ -8,6 +8,15 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 1.7.5 – 2026-12-20
+------------------------------------------------------------------------------
+Geändert
+  * Menü: Die beiden Punkte „Dateien senden“ und „Vertrauliche Nachricht“ führten
+    zur selben Maske. Sie sind jetzt zu einem Punkt „Neue Nachricht“
+    zusammengefasst; die Art der Sendung wählen Sie wie bisher oben in der Maske.
+  * Bedienungsanleitung und ANLEITUNG.md entsprechend angepasst.
+
+
 Version 1.7.4 – 2026-12-20
 ------------------------------------------------------------------------------
 Verbesserung (nur Synology NAS / fertiges Docker-Image)
@@ -144,6 +153,15 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 1.7.5 – 2026-12-20
+------------------------------------------------------------------------------
+Changed
+  * Menu: the two entries "Dateien senden" and "Vertrauliche Nachricht" led to the
+    same form. They are now combined into one entry "Neue Nachricht" (new message);
+    you choose the kind of message at the top of the form as before.
+  * User guide and ANLEITUNG.md updated accordingly.
+
 
 Version 1.7.4 – 2026-12-20
 ------------------------------------------------------------------------------

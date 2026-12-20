@@ -125,6 +125,10 @@ def test_pages_render(client):
         assert man.status_code == 200 and man.json()["start_url"] == "/" and man.json()["icons"]
     assert 'rel="manifest"' in client.get("/").text
     assert client.get("/admin/backup").headers["content-type"] == "application/zip"
+    # 1.7.5: ein Menüpunkt „Neue Nachricht“ statt „Dateien senden“ und „Vertrauliche Nachricht“
+    nav = client.get("/compose?mode=secure").text.split('<nav', 1)[1].split('</nav>', 1)[0]
+    assert nav.count('href="/compose"') == 1 and "Neue Nachricht" in nav and 'class="active"' in nav
+    assert "Vertrauliche Nachricht</a>" not in nav and "Dateien senden</a>" not in nav
 
 
 def test_csrf_required(client):
