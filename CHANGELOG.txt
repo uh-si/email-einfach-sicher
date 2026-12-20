@@ -8,6 +8,25 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 2.0.0 – 2026-12-20
+------------------------------------------------------------------------------
+Neue Hauptversion: zwei Versionen in einem Release
+  * email. einfach. sicher. gibt es jetzt in zwei Versionen mit gleichem
+    Funktionsumfang: für Ubuntu Server 22.04/24.04 (Installationsprogramm oder
+    install.sh) und als fertiges Docker-Image für Synology NAS mit Intel- oder
+    AMD-Prozessor (Container Manager, vollautomatische Updates mit nas-update.sh).
+    Sicherungen sind zwischen beiden Versionen austauschbar.
+  * Die Versionsnummer 2.0.0 fasst die Neuerungen seit 1.7.0 zusammen (Exchange
+    Server und Active Directory, FES-Signatur, Docker-Image für Synology, Menü
+    „Neue Nachricht“). Gegenüber 1.7.5 ändert sich an der Software nichts;
+    Datenbank und Daten bleiben unverändert, ein Update ist wie gewohnt möglich.
+Geändert
+  * Bedienungsanleitung: alle Bildschirmfotos mit dem neuen Menü
+    „Neue Nachricht“ erneuert.
+  * README und Werbebilder: Hinweis auf die zwei Versionen, vollständige
+    Funktionsübersicht, Bilder mit dem neuen Menü.
+
+
 Version 1.7.5 – 2026-12-20
 ------------------------------------------------------------------------------
 Geändert
@@ -153,6 +172,24 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 2.0.0 – 2026-12-20
+------------------------------------------------------------------------------
+New major version: two editions in one release
+  * email. einfach. sicher. now comes in two editions with the same features:
+    for Ubuntu Server 22.04/24.04 (installer or install.sh) and as a ready-made
+    Docker image for Synology NAS with Intel or AMD CPU (Container Manager,
+    fully automatic updates with nas-update.sh). Backups are interchangeable
+    between both editions.
+  * Version 2.0.0 sums up the changes since 1.7.0 (Exchange Server and Active
+    Directory, advanced electronic signature, Docker image for Synology, menu
+    entry "Neue Nachricht"). Compared with 1.7.5 the software itself is
+    unchanged; database and data stay the same and updating works as usual.
+Changed
+  * User guide: all screenshots renewed with the new menu entry "Neue Nachricht".
+  * README and promo images: note on the two editions, complete feature
+    overview, images with the new menu.
+
 
 Version 1.7.5 – 2026-12-20
 ------------------------------------------------------------------------------

@@ -15,11 +15,11 @@
 
 **Download:** [`email-einfach-sicher-<Version>.zip` unter Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – enthält die Installationsprogramme für Windows, macOS (Apple-Chip und Intel) und Linux, die Software und beide Anleitungen. Die Installationsprogramme liegen nicht im Repository, sie lassen sich aus `email-einfach-sicher/installer/` neu bauen.
 
-Version 1.7.5 · © U. Hartung
+Version 2.0.0 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Gefällt Ihnen die Software? Über einen Kaffee freue ich mich.</sub></p>
 
-**email. einfach. sicher.** ist eine selbst gehostete Software für den **sicheren Versand großer Dateien** und **vertraulicher Nachrichten** – für Privatpersonen und Familien, Vereine sowie Selbstständige und Firmen. Sie läuft auf Ihrem eigenen **Ubuntu-Server** und versendet Mails über **Ihre bestehende Mailadresse** (Microsoft 365, Exchange Server oder SMTP). Die Inhalte bleiben auf Ihrem Server und liegen bei keinem Cloud-Anbieter.
+**email. einfach. sicher.** ist eine selbst gehostete Software für den **sicheren Versand großer Dateien** und **vertraulicher Nachrichten** – für Privatpersonen und Familien, Vereine sowie Selbstständige und Firmen. Sie läuft auf Ihrem eigenen **Ubuntu-Server** oder als fertiges **Docker-Image auf einem Synology NAS** und versendet Mails über **Ihre bestehende Mailadresse** (Microsoft 365, Exchange Server oder SMTP). Die Inhalte bleiben auf Ihrem Server und liegen bei keinem Cloud-Anbieter.
 
 Installiert wird mit einem **grafischen Installationsprogramm** von Windows, macOS oder Linux aus – Linux-Kenntnisse sind nicht nötig. Danach arbeiten Sie und alle Benutzer im Browser, am PC, auf dem Tablet oder auf dem Smartphone. Eine App ist nicht nötig.
 
@@ -27,6 +27,18 @@ Die Weboberfläche ist auf **Deutsch**. Empfängerportal und Empfänger-Mails gi
 
 ![Weboberfläche: Übersicht mit den letzten Sendungen](assets/screenshot-weboberflaeche.png)
 *Die Weboberfläche – Übersicht mit den letzten Sendungen (Beispieldaten)*
+
+## Zwei Versionen
+
+| | **Ubuntu-Server** | **Synology NAS (Docker-Image)** |
+|---|---|---|
+| Für | gemieteten oder eigenen Server mit Ubuntu Server 22.04/24.04 | Synology-NAS mit Intel- oder AMD-Prozessor, DSM 7.2 oder neuer, mindestens 4 GB RAM |
+| Installation | grafisches Installationsprogramm (Windows, macOS, Linux) oder `install.sh` | Container Manager mit fertiger Compose-Datei, Image `ghcr.io/uh-si/email-einfach-sicher` |
+| HTTPS | automatisch mit Let's Encrypt | Let's Encrypt über Router-Weiterleitung 80/443 oder Reverse-Proxy von DSM |
+| Updates | per Klick im Installationsprogramm oder `update.sh` | vollautomatisch mit `nas-update.sh` im DSM-Aufgabenplaner, mit Sicherung und automatischer Rückkehr bei Fehlern |
+| Funktionen | alle | alle |
+
+Sicherungen sind zwischen beiden Versionen austauschbar, ein Umzug vom Ubuntu-Server auf das NAS und zurück ist also möglich.
 
 Ausführlich und bebildert: **`Installationsanleitung.pdf`** (Voraussetzungen, Installation, Microsoft 365, Exchange, Active Directory, Sicherung, Updates) und **`Bedienungsanleitung.pdf`** (tägliche Arbeit für Benutzer und Administratoren). Alle Änderungen je Version stehen in **`CHANGELOG.txt`**.
 
@@ -62,7 +74,7 @@ Alternativ auf dem Server (Kommandozeile):
 
 ```bash
 sudo apt install -y unzip
-unzip email-einfach-sicher-1.7.5.zip
+unzip email-einfach-sicher-2.0.0.zip
 sudo bash email-einfach-sicher/install.sh
 ```
 
@@ -104,8 +116,9 @@ Für eine rein interne Nutzung genügen ein interner DNS-Name und ein vorgeschal
 
 ![Auf dem Smartphone](assets/promo-mobile-de.png)
 
-## Funktionen
+## Alle Funktionen
 
+- **Neue Nachricht:** ein Menüpunkt für beides – oben in der Maske wählen Sie *Dateien senden* oder *Vertrauliche Nachricht*
 - **Dateien senden:** große Dateien (Standard bis 5 GB je Datei, einstellbar) als Download-Link; abgebrochene Uploads werden fortgesetzt
 - **Vertrauliche Nachricht:** Text und Anhänge verschlüsselt; der Empfänger öffnet sie nur mit dem Passwort, das Sie ihm separat mitteilen. Er kann verschlüsselt antworten, auch mit Dateien.
 - **Upload-Anfragen:** Externe senden Ihnen Dateien über einen Link, optional verschlüsselt. Gültigkeit in Tagen oder Minuten (z. B. nur 15 Minuten).
@@ -192,11 +205,11 @@ Daten liegen unter `/opt/email-einfach-sicher/data` (Datenbank und verschlüssel
 
 **Download:** [`email-einfach-sicher-<version>.zip` from Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – contains the installers for Windows, macOS (Apple silicon and Intel) and Linux, the software and both manuals. The installers are not stored in the repository; they can be rebuilt from `email-einfach-sicher/installer/`.
 
-Version 1.7.5 · © U. Hartung
+Version 2.0.0 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Like the software? A coffee is always appreciated.</sub></p>
 
-**email. einfach. sicher.** ("e-mail. simple. secure.") is self-hosted software for **sending large files** and **confidential messages securely** – for private users and families, clubs, freelancers and companies. It runs on your own **Ubuntu server** and sends e-mail through **your existing address** (Microsoft 365, Exchange Server or SMTP). Content stays on your server, not with a cloud provider.
+**email. einfach. sicher.** ("e-mail. simple. secure.") is self-hosted software for **sending large files** and **confidential messages securely** – for private users and families, clubs, freelancers and companies. It runs on your own **Ubuntu server** or as a ready-made **Docker image on a Synology NAS** and sends e-mail through **your existing address** (Microsoft 365, Exchange Server or SMTP). Content stays on your server, not with a cloud provider.
 
 It is installed with a **graphical installer** from Windows, macOS or Linux – no Linux skills needed. Afterwards you and all users work in the browser on PC, tablet or smartphone. No app required.
 
@@ -204,6 +217,18 @@ It is installed with a **graphical installer** from Windows, macOS or Linux – 
 
 ![Web interface: overview with recent transfers](assets/screenshot-weboberflaeche.png)
 *The web interface – overview with recent transfers (sample data, German UI)*
+
+### Two editions
+
+| | **Ubuntu server** | **Synology NAS (Docker image)** |
+|---|---|---|
+| For | rented or own server with Ubuntu Server 22.04/24.04 | Synology NAS with Intel or AMD CPU, DSM 7.2 or later, at least 4 GB RAM |
+| Installation | graphical installer (Windows, macOS, Linux) or `install.sh` | Container Manager with the ready-made compose file, image `ghcr.io/uh-si/email-einfach-sicher` |
+| HTTPS | automatic with Let's Encrypt | Let's Encrypt via router forwarding of 80/443, or the DSM reverse proxy |
+| Updates | one click in the installer or `update.sh` | fully automatic with `nas-update.sh` in the DSM Task Scheduler, with backup and automatic rollback |
+| Features | all | all |
+
+Backups are interchangeable between both editions, so you can move from the Ubuntu server to the NAS and back.
 
 ### Contents
 
@@ -252,8 +277,9 @@ Command line alternative on the server: `sudo bash email-einfach-sicher/install.
 
 ![On the smartphone](assets/promo-mobile-en.png)
 
-### Features
+### All features
 
+- **New message (Neue Nachricht):** one menu entry for both – choose *send files* or *confidential message* at the top of the form
 - **Send files:** large files (up to 5 GB per file by default, adjustable) as download links; interrupted uploads resume
 - **Confidential message:** text and attachments encrypted; the recipient opens them only with the password you share separately, and can reply encrypted, files included
 - **Upload requests:** external people send you files via a link, optionally encrypted; validity in days or minutes

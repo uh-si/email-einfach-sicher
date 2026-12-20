@@ -1,11 +1,12 @@
 # email. einfach. sicher. – Anleitung
 
 **email. einfach. sicher.** ist eine selbst gehostete Software für den **sicheren Versand großer Dateien** und
-**vertraulicher Nachrichten**. Sie läuft auf Ihrem eigenen Ubuntu-Server und versendet Mails über
+**vertraulicher Nachrichten**. Sie läuft auf Ihrem eigenen Ubuntu-Server oder als fertiges Docker-Image auf einem
+Synology NAS und versendet Mails über
 **Ihre bestehende Mailadresse** (Microsoft 365, Exchange Server oder SMTP). Die Inhalte bleiben auf Ihrem Server und
 liegen bei keinem Cloud-Anbieter. Die Software eignet sich gleichermaßen für **Privatpersonen und Familien**,
-**Vereine** sowie **Selbstständige und Firmen** – es gibt nur eine Version, die Unterschiede ergeben sich allein aus
-Ihren Angaben (z. B. privater oder geschäftlicher Briefkopf).
+**Vereine** sowie **Selbstständige und Firmen** – der Funktionsumfang ist für alle gleich, die Unterschiede ergeben
+sich allein aus Ihren Angaben (z. B. privater oder geschäftlicher Briefkopf).
 
 Jede Installation erhält ihren **eigenen Namen** (z. B. den Familien-, Vereins- oder Firmennamen), der im Logo, auf den
 Empfängerseiten und in den Mails erscheint. Darunter steht standardmäßig der Spruch
@@ -164,7 +165,7 @@ Sie finden ihn auch später im Installationsprogramm (Übersicht) oder in `/opt/
 > jeder Sicherung enthalten. Laden Sie nach der Einrichtung mindestens eine Sicherung auf Ihren PC
 > herunter (Abschnitt 8) und bewahren Sie sie sicher auf.
 
-### 3.3 Synology NAS mit fertigem Docker-Image (ab 1.7.2)
+### 3.3 Synology NAS mit fertigem Docker-Image
 
 Für Synology-NAS mit **Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, beschrieben für DSM 7.4.1, Paket **Container Manager**) gibt es zu
 jedem Release ein fertiges Image: `ghcr.io/uh-si/email-einfach-sicher:<Version>`. ARM-Modelle werden nicht unterstützt.
