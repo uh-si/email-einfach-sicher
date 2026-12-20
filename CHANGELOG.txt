@@ -17,6 +17,10 @@ Verbesserung (nur Synology NAS / fertiges Docker-Image)
     Rohdaten-Link von GitHub laden. Wer die normale GitHub-Ansicht speichert, erhält
     eine Webseite statt des Skripts („syntax error near unexpected token `<'“);
     das steht jetzt auch in Abschnitt 10.7.
+  * nas-update.sh: Compose-Dateien mit Windows-Zeilenenden (z. B. nach dem
+    Bearbeiten im Container Manager) führten zu „invalid reference format“. Das
+    Skript liest sie jetzt richtig. Alle Meldungen erscheinen zusätzlich in der
+    E-Mail bzw. Ausgabe des DSM-Aufgabenplaners.
 
 Hinweis
   * Für Installationen auf Ubuntu ändert sich nichts außer der Versionsnummer.
@@ -149,6 +153,10 @@ Improvement (Synology NAS / ready-made Docker image only)
   * Manuals: download nas-update.sh from the ZIP file or via the raw GitHub link.
     Saving the normal GitHub page gives a web page instead of the script ("syntax
     error near unexpected token `<'"); section 10.7 now covers this.
+  * nas-update.sh: compose files with Windows line endings (e.g. after editing in
+    Container Manager) caused "invalid reference format". The script now reads
+    them correctly. All messages also appear in the DSM Task Scheduler e-mail or
+    output.
 
 Note
   * Nothing changes for Ubuntu installations except the version number.
