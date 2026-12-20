@@ -167,7 +167,7 @@ Add-ADPermission -Identity "Max Muster" -User FIRMA\svc-ees -ExtendedRights "Sen
 <div class="card" style="max-width:760px">
   <h2>Server-Adresse</h2>
   <p>Aktuelle Adresse: <strong>{{ base_url }}</strong><br>
-    <span class="small muted">Server-Ports: HTTP {{ ports.http }}, HTTPS {{ ports.https }} (änderbar mit dem Installationsprogramm unter „Ports“)</span></p>
+    <span class="small muted">Server-Ports: HTTP {{ ports.http }}, HTTPS {{ ports.https }} ({% if install_image %}änderbar in der Compose-Datei bzw. im Container Manager{% else %}änderbar mit dem Installationsprogramm unter „Ports“{% endif %})</span></p>
   <div class="flash warn">Achtung: Nach einer Änderung sind bereits versendete Links nur noch über die neue Adresse erreichbar,
     sofern die alte Domain nicht mehr auf diesen Server zeigt.</div>
   <form method="post" action="/admin/settings-server">{% include "_csrf.html" %}
@@ -229,7 +229,8 @@ Add-ADPermission -Identity "Max Muster" -User FIRMA\svc-ees -ExtendedRights "Sen
     Zertifikat der Signatur-CA dieser Installation: <a href="/sign-ca.pem">herunterladen</a>.</div>
   <h2>Virenscan (ClamAV)</h2>
   {% if not clamav_installed %}<div class="flash warn">Der Virenscanner ist auf diesem Server nicht installiert (er benötigt ca. 2–3 GB Arbeitsspeicher).
-    Nachinstallieren: in <code>/opt/email-einfach-sicher/.env</code> die Zeilen <code>COMPOSE_PROFILES=clamav</code> und <code>EES_CLAMAV=1</code> setzen und <code>sudo bash update.sh</code> ausführen.</div>{% endif %}
+    {% if install_image %}Nachinstallieren: in der Compose-Datei bei <code>app</code> <code>EES_CLAMAV: "1"</code> setzen, bei <code>clamav</code> die Zeile <code>profiles: [clamav]</code> entfernen und das Projekt neu erstellen.
+    {% else %}Nachinstallieren: in <code>/opt/email-einfach-sicher/.env</code> die Zeilen <code>COMPOSE_PROFILES=clamav</code> und <code>EES_CLAMAV=1</code> setzen und <code>sudo bash update.sh</code> ausführen.{% endif %}</div>{% endif %}
   {% if clamav_installed %}
   <label class="inline"><input type="checkbox" name="clamav_enabled" value="1" {{ 'checked' if v.clamav_enabled }}> Virenscan aktivieren (Uploads von außen: Antworten und Upload-Anfragen)</label>
   <label class="inline"><input type="checkbox" name="clamav_scan_outgoing" value="1" {{ 'checked' if v.clamav_scan_outgoing }}> Auch eigene Uploads vor dem Versand prüfen</label>

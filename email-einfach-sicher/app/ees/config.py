@@ -1,6 +1,33 @@
 """Konfiguration aus Umgebungsvariablen (.env, wird vom Installer erzeugt)."""
 import os
+import secrets
 from pathlib import Path
+
+# Für das fertige Docker-Image (z. B. Synology): Gibt es keine .env von install.sh, werden Hauptschlüssel und
+# Einrichtungscode beim ersten Start erzeugt und im Datenordner gespeichert.
+AUTO_SECRETS_FILE = ".secrets.env"
+
+
+def _auto_secrets(data_dir: Path) -> dict:
+    path = data_dir / AUTO_SECRETS_FILE
+    vals: dict = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                vals[k.strip()] = v.strip()
+    if not vals.get("EES_SECRET_KEY") or not vals.get("EES_SETUP_CODE"):
+        code = secrets.token_hex(6).upper()
+        vals.setdefault("EES_SECRET_KEY", secrets.token_urlsafe(48))
+        vals.setdefault("EES_SETUP_CODE", "-".join(code[i:i + 4] for i in range(0, 12, 4)))
+        data_dir.mkdir(parents=True, exist_ok=True)
+        tmp = data_dir / (AUTO_SECRETS_FILE + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write("# email. einfach. sicher. – automatisch erzeugt. Enthält den Hauptschlüssel: sicher aufbewahren!\n")
+            f.write(f"EES_SECRET_KEY={vals['EES_SECRET_KEY']}\nEES_SETUP_CODE={vals['EES_SETUP_CODE']}\n")
+        tmp.replace(path)
+    return vals
 
 
 class Config:
@@ -21,6 +48,10 @@ class Config:
         self.clamav_installed = os.environ.get("EES_CLAMAV", "1") == "1"
         # Nur für Entwicklung/Tests: Mails werden als .eml-Datei abgelegt statt versendet
         self.mail_debug = os.environ.get("EES_MAIL_DEBUG", "") == "1"
+        if not self.secret_key and os.environ.get("EES_AUTO_SECRETS", "") == "1":
+            auto = _auto_secrets(self.data_dir)
+            self.secret_key = auto["EES_SECRET_KEY"]
+            self.setup_code = self.setup_code or auto["EES_SETUP_CODE"]
         if not self.secret_key:
             raise RuntimeError("EES_SECRET_KEY fehlt (wird von install.sh in .env erzeugt).")
 

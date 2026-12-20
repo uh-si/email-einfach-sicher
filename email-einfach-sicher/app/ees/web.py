@@ -1,6 +1,7 @@
 """Gemeinsame Helfer für die Web-Oberfläche: Templates, Login-Prüfung, Flash-Meldungen."""
 import datetime
 import re
+import os
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -14,7 +15,9 @@ from .security import get_session
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 env = templates.env
-env.globals.update(fmt_size=fmt_size, fmt_date=fmt_date, LANGS=LANGS, version=__version__)
+env.globals.update(fmt_size=fmt_size, fmt_date=fmt_date, LANGS=LANGS, version=__version__,
+                   # "image" = fertiges Docker-Image (z. B. Synology), sonst ZIP-Installation mit install.sh
+                   install_image=os.environ.get("EES_INSTALL", "") == "image")
 env.filters["date"] = lambda ts, lang="de": fmt_date(ts, lang) if ts else "–"
 env.filters["size"] = fmt_size
 env.filters["dateinput"] = lambda ts: datetime.date.fromtimestamp(ts).isoformat()

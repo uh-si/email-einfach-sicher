@@ -25,11 +25,13 @@ WORKDIR /app
 COPY requirements.txt constraints.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 COPY ees ./ees
+COPY --chmod=755 entrypoint.sh /usr/local/bin/ees-entrypoint
 
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"
+ENTRYPOINT ["/usr/local/bin/ees-entrypoint"]
 # Ein Worker: entsperrte Schluessel werden nur im Arbeitsspeicher gehalten.
 CMD ["uvicorn", "ees.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", \
      "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-keep-alive", "75", "--no-server-header"]

@@ -164,6 +164,28 @@ Sie finden ihn auch später im Installationsprogramm (Übersicht) oder in `/opt/
 > jeder Sicherung enthalten. Laden Sie nach der Einrichtung mindestens eine Sicherung auf Ihren PC
 > herunter (Abschnitt 8) und bewahren Sie sie sicher auf.
 
+### 3.3 Synology NAS mit fertigem Docker-Image (ab 1.7.2)
+
+Für Synology-NAS mit **Intel- oder AMD-Prozessor** (DSM 7.2 oder neuer, Paket **Container Manager**) gibt es zu
+jedem Release ein fertiges Image: `ghcr.io/uh-si/email-einfach-sicher:<Version>`. ARM-Modelle werden nicht unterstützt.
+
+1. File Station: im freigegebenen Ordner `docker` den Ordner `email-einfach-sicher` mit den Unterordnern `data` und `caddy` anlegen.
+2. Container Manager → **Projekt** → **Erstellen**: Name `email-einfach-sicher`, Pfad `/docker/email-einfach-sicher`,
+   „docker-compose.yml erstellen“ und den Inhalt von [`synology/docker-compose.yml`](synology/docker-compose.yml) einfügen.
+3. Container `email-einfach-sicher-app-1` → **Protokoll**: Dort steht der **Einrichtungscode**
+   (`ERSTEINRICHTUNG: … Einrichtungscode: XXXX-XXXX-XXXX`).
+4. Im Browser `http://<IP-des-NAS>:8080` öffnen und den Einrichtungsassistenten (Abschnitt 4) durchlaufen.
+
+DSM belegt die Ports 80/443 selbst, deshalb verwendet das Image **8080 und 8443**. Im Router extern 80 → NAS 8080 und
+extern 443 → NAS 8443 weiterleiten und im Assistenten als öffentlichen HTTPS-Port 443 eintragen. Alternativ den
+Reverse-Proxy von DSM nutzen und im Assistenten „Eigener Reverse-Proxy“ wählen.
+
+> **Wichtig:** Hauptschlüssel und Einrichtungscode stehen in `data/.secrets.env`. Sichern Sie den ganzen Ordner
+> `/docker/email-einfach-sicher` regelmäßig, z. B. mit Hyper Backup.
+
+**Update:** Projekt stoppen, in der Zeile `image:` die Versionsnummer ändern, speichern und das Projekt neu erstellen.
+Daten und Einstellungen bleiben erhalten.
+
 ---
 
 ## 4. Einrichtungsassistent im Browser

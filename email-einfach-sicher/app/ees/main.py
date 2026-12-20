@@ -1,5 +1,6 @@
 """Einstiegspunkt der Anwendung."""
 import asyncio
+import os
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -45,6 +46,14 @@ async def lifespan(app: FastAPI):
         caddy.write()
     task = asyncio.create_task(_cleanup_loop())
     log.info("email. einfach. sicher. %s gestartet", __version__)
+    if os.environ.get("EES_AUTO_SECRETS", "") == "1":
+        try:
+            from .routes.auth import setup_needed as _setup_needed
+            if _setup_needed():
+                log.warning("ERSTEINRICHTUNG: Bitte im Browser http://<NAS-IP>:%s öffnen. Einrichtungscode: %s",
+                            os.environ.get("EES_HTTP_PORT", "8080"), cfg().setup_code)
+        except Exception:
+            log.exception("Hinweis zur Ersteinrichtung konnte nicht ausgegeben werden")
     yield
     task.cancel()
 

@@ -8,13 +8,14 @@
 [![Release](https://img.shields.io/github/v/release/uh-si/email-einfach-sicher)](https://github.com/uh-si/email-einfach-sicher/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/uh-si/email-einfach-sicher/total)](https://github.com/uh-si/email-einfach-sicher/releases)
 ![Plattform](https://img.shields.io/badge/server-Ubuntu%2022.04%20%7C%2024.04-blue)
+![Synology](https://img.shields.io/badge/Synology-Docker--Image%20(Intel%2FAMD)-blue)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-uhsi-yellow)](https://buymeacoffee.com/uhsi)
 
 ![email. einfach. sicher.](assets/promo-overview-de.png)
 
 **Download:** [`email-einfach-sicher-<Version>.zip` unter Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – enthält die Installationsprogramme für Windows, macOS (Apple-Chip und Intel) und Linux, die Software und beide Anleitungen. Die Installationsprogramme liegen nicht im Repository, sie lassen sich aus `email-einfach-sicher/installer/` neu bauen.
 
-Version 1.7.1 · © U. Hartung
+Version 1.7.2 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Gefällt Ihnen die Software? Über einen Kaffee freue ich mich.</sub></p>
 
@@ -39,6 +40,7 @@ Ausführlich und bebildert: **`Installationsanleitung.pdf`** (Voraussetzungen, I
 | `email-einfach-sicher/` | Die Software: Installations-, Update-, Sicherungs- und Verwaltungsskripte, `docker-compose.yml` |
 | `email-einfach-sicher/app/` | Anwendung (Python/FastAPI), Weboberfläche, Empfängerportal, Tests |
 | `email-einfach-sicher/installer/` | Quellcode des Installationsprogramms (Go). Neu bauen mit `bash installer/build.sh` |
+| `email-einfach-sicher/synology/` | Compose-Datei für das fertige Docker-Image auf einem Synology NAS |
 | `email-einfach-sicher/ANLEITUNG.md` | Anleitung als Markdown, auch für die Installation auf der Kommandozeile |
 | `assets/` | Bilder für diese Seite |
 
@@ -60,11 +62,21 @@ Alternativ auf dem Server (Kommandozeile):
 
 ```bash
 sudo apt install -y unzip
-unzip email-einfach-sicher-1.7.1.zip
+unzip email-einfach-sicher-1.7.2.zip
 sudo bash email-einfach-sicher/install.sh
 ```
 
 Danach geht es im Browser unter `http://<IP-des-Servers>/setup` weiter.
+
+### Synology NAS: fertiges Docker-Image
+
+Ab Version 1.7.2 gibt es zu jedem Release auch ein fertiges Docker-Image für **Synology-NAS mit Intel- oder AMD-Prozessor** (DSM 7.2+, Container Manager): `ghcr.io/uh-si/email-einfach-sicher:<Version>`.
+
+1. In der File Station `docker/email-einfach-sicher` mit den Unterordnern `data` und `caddy` anlegen.
+2. Container Manager → **Projekt → Erstellen**, Pfad `/docker/email-einfach-sicher`, Inhalt von [`email-einfach-sicher/synology/docker-compose.yml`](email-einfach-sicher/synology/docker-compose.yml) einfügen.
+3. Den Einrichtungscode im **Protokoll** des Containers `email-einfach-sicher-app-1` ablesen und `http://<IP-des-NAS>:8080` öffnen. Der Einrichtungsassistent führt durch die Ersteinrichtung.
+
+Das Image verwendet die Ports 8080/8443, weil DSM 80/443 selbst belegt. Updates: Versionsnummer in der Compose-Datei ändern und das Projekt neu erstellen. Details: Installationsanleitung, Kapitel 10.
 
 ## Voraussetzungen
 
@@ -162,7 +174,7 @@ Daten liegen unter `/opt/email-einfach-sicher/data` (Datenbank und verschlüssel
 ## Bekannte Grenzen
 
 - Die Weboberfläche für Benutzer und Administratoren gibt es nur auf Deutsch (Empfängerportal und Empfänger-Mails: Deutsch und Englisch).
-- Nur Ubuntu Server 22.04 und 24.04 werden unterstützt.
+- Unterstützt werden Ubuntu Server 22.04 und 24.04 sowie Synology-NAS mit Intel- oder AMD-Prozessor (fertiges Docker-Image). ARM-Modelle werden nicht unterstützt.
 - Für externe Empfänger braucht der Server eine eigene Domain und Erreichbarkeit aus dem Internet.
 - Die FES ist eine fortgeschrittene, keine qualifizierte elektronische Signatur.
 - Die Installationsprogramme sind nicht digital signiert.
@@ -179,7 +191,7 @@ Daten liegen unter `/opt/email-einfach-sicher/data` (Datenbank und verschlüssel
 
 **Download:** [`email-einfach-sicher-<version>.zip` from Releases](https://github.com/uh-si/email-einfach-sicher/releases/latest) – contains the installers for Windows, macOS (Apple silicon and Intel) and Linux, the software and both manuals. The installers are not stored in the repository; they can be rebuilt from `email-einfach-sicher/installer/`.
 
-Version 1.7.1 · © U. Hartung
+Version 1.7.2 · © U. Hartung
 
 <p align="center"><a href="https://buymeacoffee.com/uhsi"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br><sub>Like the software? A coffee is always appreciated.</sub></p>
 
@@ -213,6 +225,8 @@ It is installed with a **graphical installer** from Windows, macOS or Linux – 
 5. Under **Sicherung** (backup), create a backup and download it to your PC. It contains the master key.
 
 Command line alternative on the server: `sudo bash email-einfach-sicher/install.sh`, then continue at `http://<server-IP>/setup`.
+
+**Synology NAS (Intel/AMD, DSM 7.2+):** from 1.7.2 on, every release also ships a ready-made Docker image `ghcr.io/uh-si/email-einfach-sicher:<version>`. Create the folders `docker/email-einfach-sicher/data` and `…/caddy`, create a project in Container Manager with [`email-einfach-sicher/synology/docker-compose.yml`](email-einfach-sicher/synology/docker-compose.yml), read the setup code from the log of `email-einfach-sicher-app-1` and open `http://<NAS-IP>:8080`. Details: installation guide, chapter 10.
 
 ### Requirements
 
@@ -283,7 +297,7 @@ Command line alternative on the server: `sudo bash email-einfach-sicher/install.
 ### Known limitations
 
 - The user and admin interface is German only.
-- Only Ubuntu Server 22.04 and 24.04 are supported.
+- Supported: Ubuntu Server 22.04 and 24.04, and Synology NAS with Intel or AMD CPU (ready-made Docker image). ARM models are not supported.
 - External recipients require your own domain and internet reachability.
 - The AdES/FES is an advanced, not a qualified electronic signature.
 - The installers are not digitally signed.

@@ -26,7 +26,7 @@
   <form method="post" action="/setup/server">
     {% include "_csrf.html" %}
     <label for="code">Einrichtungscode</label>
-    <input type="text" id="code" name="setup_code" required autocomplete="off" class="mono" placeholder="wird vom Installationsprogramm angezeigt">
+    <input type="text" id="code" name="setup_code" required autocomplete="off" class="mono" placeholder="wird vom Installationsprogramm bzw. im Container-Protokoll angezeigt">
     <div class="hint">Steht am Ende der Ausgabe von <code>install.sh</code> und in der Datei <code>/opt/email-einfach-sicher/.env</code>.</div>
 
     <h3>Wie soll HTTPS bereitgestellt werden?</h3>
@@ -47,7 +47,7 @@
       <details {% if ports.https != 443 or ports.http != 80 %}open{% endif %}>
         <summary>Ports (nur ändern, wenn 80/443 belegt sind)</summary>
         <p class="small">Dieser Server lauscht auf <strong>HTTP-Port {{ ports.http }}</strong> und <strong>HTTPS-Port {{ ports.https }}</strong>
-          (festgelegt bei der Installation, änderbar mit dem Installationsprogramm).</p>
+          (festgelegt bei der Installation, {% if install_image %}änderbar in der Compose-Datei{% else %}änderbar mit dem Installationsprogramm{% endif %}).</p>
         <label for="pport">Öffentlicher HTTPS-Port (so wie er aus dem Internet erreichbar ist)</label>
         <input type="number" id="pport" name="public_https_port" min="1" max="65535" value="{{ form_port|default(ports.public, true) }}" style="max-width:160px">
         <div class="hint">Steht in den Links an die Empfänger, z. B. <code>https://transfer.ihre-domain.de:8443/…</code>.

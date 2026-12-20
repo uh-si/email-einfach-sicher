@@ -8,6 +8,23 @@ German first, English below (search for "ENGLISH").
 DEUTSCH
 ==============================================================================
 
+Version 1.7.2 – 2026-12-20
+------------------------------------------------------------------------------
+Neu
+  * Fertiges Docker-Image für Synology-NAS mit Intel- oder AMD-Prozessor (DSM 7.2+,
+    Container Manager): ghcr.io/uh-si/email-einfach-sicher:<Version>. Es erscheint ab
+    jetzt bei jedem Release zusätzlich zum ZIP-Paket. Compose-Datei unter
+    email-einfach-sicher/synology/docker-compose.yml.
+  * Beim ersten Start erzeugt das Image Hauptschlüssel und Einrichtungscode selbst
+    (data/.secrets.env) und zeigt den Code im Container-Protokoll. Danach führt
+    derselbe Einrichtungsassistent wie bisher durch die Ersteinrichtung.
+  * Installationsanleitung: neues Kapitel 10 „Synology NAS mit fertigem Docker-Image“.
+
+Hinweis
+  * Für Installationen mit dem Installationsprogramm oder install.sh ändert sich
+    nichts. Update wie gewohnt, Daten und Einstellungen bleiben erhalten.
+
+
 Version 1.7.1 – 2026-12-17
 ------------------------------------------------------------------------------
 Korrektur
@@ -59,6 +76,23 @@ Korrekturen
 
 ENGLISH
 ==============================================================================
+
+Version 1.7.2 – 2026-12-20
+------------------------------------------------------------------------------
+New
+  * Ready-made Docker image for Synology NAS with Intel or AMD CPU (DSM 7.2+,
+    Container Manager): ghcr.io/uh-si/email-einfach-sicher:<version>. From now on it
+    is published with every release in addition to the ZIP package. Compose file:
+    email-einfach-sicher/synology/docker-compose.yml.
+  * On first start the image creates the master key and setup code itself
+    (data/.secrets.env) and shows the code in the container log. The familiar setup
+    wizard then guides you through the initial configuration.
+  * Installation guide: new chapter 10 "Synology NAS with ready-made Docker image".
+
+Note
+  * Nothing changes for installations made with the installer or install.sh. Update
+    as usual; data and settings are kept.
+
 
 Version 1.7.1 – 2026-12-17
 ------------------------------------------------------------------------------

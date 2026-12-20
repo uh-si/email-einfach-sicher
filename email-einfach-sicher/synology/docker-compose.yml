@@ -1,0 +1,100 @@
+# email. einfach. sicher. – fertiges Docker-Image für Synology (Container Manager, DSM 7.2+, nur Intel/AMD).
+# Vorher in der File Station anlegen: /docker/email-einfach-sicher/data und /docker/email-einfach-sicher/caddy
+# Danach: Container Manager > Projekt > Erstellen > Pfad /docker/email-einfach-sicher > diese Datei einfügen.
+# Den Einrichtungscode zeigt das Protokoll des Containers "email-einfach-sicher-app-1".
+name: email-einfach-sicher
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: ghcr.io/uh-si/email-einfach-sicher:1.7.2
+    restart: unless-stopped
+    # Startet kurz als root, passt die Besitzrechte der NAS-Ordner an und läuft danach als Benutzer "app" (UID 1000).
+    user: "0:0"
+    environment:
+      EES_INSTALL: image
+      EES_AUTO_SECRETS: "1"          # Schlüssel und Einrichtungscode beim ersten Start erzeugen (in data/.secrets.env)
+      EES_DATA: /data
+      EES_CADDY_DIR: /caddy
+      EES_CLAMAV_HOST: clamav
+      EES_CLAMAV: "0"                # 1 = Virenscanner nutzen (unten "profiles" entfernen, braucht ca. 3 GB RAM)
+      EES_HTTP_PORT: "8080"          # muss zu den Ports bei "caddy" passen
+      EES_HTTPS_PORT: "8443"
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data
+      - ./caddy:/caddy
+    networks: [internal]
+    logging: *logging
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
+    ports:
+      - "8080:80"
+      - "8443:443"
+      - "8443:443/udp"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    profiles: [clamav]
+    # Einstellungen für große Anhänge (bis 2 GB) direkt hier, damit keine zusätzliche Datei nötig ist
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        cat > /etc/clamav/clamd.conf <<'CONF'
+        Foreground yes
+        LogTime yes
+        LogVerbose no
+        DatabaseDirectory /var/lib/clamav
+        LocalSocket /tmp/clamd.sock
+        TCPSocket 3310
+        TCPAddr 0.0.0.0
+        User clamav
+        StreamMaxLength 2000M
+        MaxScanSize 2000M
+        MaxFileSize 2000M
+        MaxThreads 4
+        ReadTimeout 600
+        CommandReadTimeout 600
+        CONF
+        exec /init
+    volumes:
+      - clamav_db:/var/lib/clamav
+    networks: [internal]
+    logging: *logging
+    security_opt: [no-new-privileges:true]
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:
+  clamav_db:
